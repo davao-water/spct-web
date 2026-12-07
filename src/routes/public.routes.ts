@@ -13,6 +13,7 @@ import RegisterConfirmed from "../pages/public/register/RegisterConfirmed";
 import MyRegistrationSignIn from "../pages/public/my-registration/MyRegistrationSignIn";
 import MyRegistrationRecord from "../pages/public/my-registration/MyRegistrationRecord";
 import MyRegistrationPay from "../pages/public/my-registration/MyRegistrationPay";
+import PublicNotFound from "../pages/public/not-found/PublicNotFound";
 import { createPublicPlaceholder } from "../pages/public/PublicPlaceholder";
 import { REGISTER_STEPS, stepPath } from "../hook/public/register.steps";
 import { appPath } from "./common/main.route";
@@ -63,6 +64,9 @@ export const publicRoutes: IRoute[] = [
       { path: "my-registration", Component: MyRegistrationSignIn },
       { path: "my-registration/record", Component: MyRegistrationRecord },
       { path: "my-registration/pay", Component: MyRegistrationPay },
+      // Any other address under /spct/alumni (the staff app's own splat in
+      // protected.route outranks this one for /admin/…).
+      { path: "*", Component: PublicNotFound },
     ],
   },
 ];

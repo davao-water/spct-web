@@ -17,6 +17,14 @@ export const protectedLayoutRoutes: IRoute[] = [
     children: addCrumbsToRoutes(buildFullPaths(protectedViewsRoutes)),
   },
   {
+    // An unknown staff address keeps the staff error page; without this the
+    // public site's /spct/alumni/* would catch it.
+    key: "admin-*",
+    path: `${adminPath}/*`,
+    label: "Error",
+    Component: ErrorView,
+  },
+  {
     key: "*",
     path: "*",
     label: "Error",
