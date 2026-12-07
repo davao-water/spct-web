@@ -1,0 +1,149 @@
+import { redirect } from "react-router";
+import {
+  LuChartColumn,
+  LuCreditCard,
+  LuLayoutDashboard,
+  LuPanelsTopLeft,
+  LuScanLine,
+  LuSettings,
+  LuTicket,
+  LuUsers,
+} from "react-icons/lu";
+import type { IRoute } from "../models/common/route.model";
+import Dashboard from "../pages/dashboard/Dashboard";
+import { createPlaceholder } from "../pages/common/PlaceholderPage";
+import {
+  checkInPath,
+  cmsPath,
+  dashboardPath,
+  paymentsPath,
+  rafflePath,
+  registrantsPath,
+  reportsPath,
+  settingsPath,
+} from "./common/main.route";
+
+/** A section's bare URL opens its first tab. */
+const openTab = (path: string): IRoute => ({
+  index: true,
+  isNotNav: true,
+  loader: () => redirect(path),
+});
+
+/**
+ * The navigation tree, declared as data. `buildFullPaths` prefixes each child
+ * path with its parent's, `addCrumbsToRoutes` gives every route a breadcrumb,
+ * the sider draws its entries from the top level, and `PageHeader` draws a
+ * section's children as the tabs under its title — so a page is added here
+ * once and appears in the router, the menu and the tabs together.
+ *
+ * - Top-level entries need `label` + `icon` to show in the sider.
+ * - Children with a `label` show as tabs; `isNotNav` hides a route from both
+ *   (detail pages, redirects).
+ * - `badge` puts a live count beside the sider entry.
+ * - `role` limits a route to UserRoleEnum roles (see filterRoutesByRole).
+ */
+export const protectedViewsRoutes: IRoute[] = [
+  openTab(dashboardPath),
+  {
+    key: "dashboard",
+    path: dashboardPath,
+    label: "Dashboard",
+    icon: LuLayoutDashboard,
+    Component: Dashboard,
+  },
+  {
+    key: "registrants",
+    path: registrantsPath,
+    label: "Registrants",
+    icon: LuUsers,
+    children: [
+      openTab(`${registrantsPath}/all`),
+      { key: "all", path: "all", label: "All registrants", Component: createPlaceholder("All registrants") },
+      { key: "guests", path: "guests", label: "Guests", Component: createPlaceholder("Guests") },
+      { key: "batches", path: "batches", label: "Batches", Component: createPlaceholder("Batches") },
+      {
+        key: "registrant",
+        path: ":registrantId",
+        label: "Registrant",
+        isNotNav: true,
+        Component: createPlaceholder("Registrant detail"),
+      },
+    ],
+  },
+  {
+    key: "payments",
+    path: paymentsPath,
+    label: "Payments",
+    icon: LuCreditCard,
+    badge: "paymentsToVerify",
+    Component: createPlaceholder("Payments"),
+  },
+  {
+    key: "check-in",
+    path: checkInPath,
+    label: "Check-In Station",
+    icon: LuScanLine,
+    children: [
+      openTab(`${checkInPath}/live`),
+      { key: "live", path: "live", label: "Live monitor", Component: createPlaceholder("Live monitor") },
+      { key: "attendance", path: "attendance", label: "Attendance", Component: createPlaceholder("Attendance") },
+    ],
+  },
+  {
+    key: "raffle",
+    path: rafflePath,
+    label: "Raffle Control",
+    icon: LuTicket,
+    children: [
+      openTab(`${rafflePath}/draw`),
+      { key: "draw", path: "draw", label: "Draw session", Component: createPlaceholder("Draw session") },
+      { key: "prizes", path: "prizes", label: "Prizes", Component: createPlaceholder("Prizes") },
+    ],
+  },
+  {
+    key: "cms",
+    path: cmsPath,
+    label: "CMS",
+    icon: LuPanelsTopLeft,
+    children: [
+      openTab(`${cmsPath}/homepage`),
+      { key: "homepage", path: "homepage", label: "Homepage", Component: createPlaceholder("Homepage") },
+      { key: "announcements", path: "announcements", label: "Announcements", Component: createPlaceholder("Announcements") },
+      { key: "program", path: "program", label: "Program", Component: createPlaceholder("Program") },
+      { key: "sponsors", path: "sponsors", label: "Sponsors", Component: createPlaceholder("Sponsors") },
+      { key: "faqs", path: "faqs", label: "FAQs", Component: createPlaceholder("FAQs") },
+      { key: "gallery", path: "gallery", label: "Gallery", Component: createPlaceholder("Gallery") },
+    ],
+  },
+  {
+    key: "reports",
+    path: reportsPath,
+    label: "Reports",
+    icon: LuChartColumn,
+    children: [
+      openTab(`${reportsPath}/registrations`),
+      { key: "registrations", path: "registrations", label: "Registrations", Component: createPlaceholder("Registration reports") },
+      { key: "payments", path: "payments", label: "Payments", Component: createPlaceholder("Payment reports") },
+      { key: "attendance", path: "attendance", label: "Attendance", Component: createPlaceholder("Attendance reports") },
+      { key: "raffle", path: "raffle", label: "Raffle", Component: createPlaceholder("Raffle reports") },
+      { key: "exports", path: "exports", label: "Exports", Component: createPlaceholder("Exports") },
+    ],
+  },
+  {
+    key: "settings",
+    path: settingsPath,
+    label: "System Settings",
+    icon: LuSettings,
+    children: [
+      openTab(`${settingsPath}/event`),
+      { key: "event", path: "event", label: "Event", Component: createPlaceholder("Event settings") },
+      { key: "registration", path: "registration", label: "Registration", Component: createPlaceholder("Registration settings") },
+      { key: "team", path: "team", label: "Team", Component: createPlaceholder("Team") },
+      { key: "roles", path: "roles", label: "Roles", Component: createPlaceholder("Roles") },
+      { key: "audit", path: "audit", label: "Audit log", Component: createPlaceholder("Audit log") },
+      // Reached from the header's event selector, not a tab.
+      { key: "events", path: "events", label: "Events", isNotNav: true, Component: createPlaceholder("Events") },
+    ],
+  },
+];

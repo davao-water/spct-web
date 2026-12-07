@@ -1,0 +1,50 @@
+// Shared path constants. Keep this a leaf module (it imports nothing):
+// importing these from a module that also imports page components creates a
+// circular import and a "Cannot access X before initialization" crash at load.
+
+// The DCWD portal that hands out the auth token. It sits outside this SPA, so
+// navigating there must be a full page load, not a router navigation.
+export const portalPath = "/apps";
+
+// Where the app is served. Must match Vite's `base` in vite.config.ts — the
+// router has no `basename`, so these are absolute browser paths.
+export const appPath = "/spct/alumni";
+
+// ─── Staff (admin) app ───────────────────────────────────────────────────────
+// Signed-in staff screens live under /admin; the public site has the root.
+export const adminPath = `${appPath}/admin`;
+
+export const dashboardPath = `${adminPath}/dashboard`;
+
+// The admin sections, one per sider entry. Their pages are tabs under them.
+export const registrantsPath = `${adminPath}/registrants`;
+export const paymentsPath = `${adminPath}/payments`;
+export const checkInPath = `${adminPath}/check-in`;
+export const rafflePath = `${adminPath}/raffle`;
+export const cmsPath = `${adminPath}/cms`;
+export const reportsPath = `${adminPath}/reports`;
+export const settingsPath = `${adminPath}/settings`;
+
+export const registrantDetailPath = (registrantId: number) =>
+  `${registrantsPath}/${registrantId}`;
+export const exportsPath = `${reportsPath}/exports`;
+export const eventsPath = `${settingsPath}/events`;
+
+// ─── Public site (registrants) ───────────────────────────────────────────────
+export const homePath = appPath;
+export const homecomingPath = `${appPath}/homecoming`;
+export const programPath = `${appPath}/program`;
+export const batchesPath = `${appPath}/batches`;
+export const announcementsPath = `${appPath}/announcements`;
+export const sponsorsPath = `${appPath}/sponsors`;
+export const faqsPath = `${appPath}/faqs`;
+export const contactPath = `${appPath}/contact`;
+export const privacyPath = `${appPath}/privacy`;
+export const termsPath = `${appPath}/terms`;
+
+export const registerPath = `${appPath}/register`;
+export const registerConfirmedPath = `${registerPath}/confirmed`;
+
+export const myRegistrationPath = `${appPath}/my-registration`;
+export const myRegistrationRecordPath = `${myRegistrationPath}/record`;
+export const myRegistrationPayPath = `${myRegistrationPath}/pay`;

@@ -1,0 +1,115 @@
+import { Link } from "react-router";
+import heroPhoto from "../../../assets/public/hero-photo.jpg";
+import type { IHomeView } from "../../../hook/public/home.hook";
+import { classNames } from "../../../hook/public/home.hook";
+import { programPath, registerPath } from "../../../routes/common/main.route";
+import * as styles from "../../../styles/public/home.css";
+import { onlyPhone, onlyWide } from "../../../styles/public/public.css";
+import { ZigzagEdge } from "../ornaments/Ornaments";
+import { HeroCluster, SwagBunting, type ISwag } from "./illustrations/Flora";
+import { GoldLink } from "./Reveal";
+
+const WIDE_SWAGS: ISwag[] = [
+  { from: [380, 0], control: [900, 210], to: [1280, 40], count: 18 },
+  { from: [1280, 40], control: [1660, 210], to: [2180, 0], count: 18, mirror: true },
+];
+
+const PHONE_SWAGS: ISwag[] = [{ from: [80, 0], control: [195, 90], to: [310, 0], count: 11 }];
+
+type IProps = { view: IHomeView };
+
+/** The maroon festival hero: woven frame, bunting, the handwritten theme and the calls to action. */
+const HomeHero = ({ view }: IProps) => (
+  <section aria-label="Homecoming" className={styles.hero}>
+    <img src={heroPhoto} alt="" aria-hidden className={styles.heroPhoto} />
+
+    <div className={styles.heroFrame}>
+      <HeroCluster position="top" className={classNames(styles.heroCluster, styles.heroClusterTop, styles.heroClusterLeft)} />
+      <HeroCluster position="top" className={classNames(styles.heroCluster, styles.heroClusterTop, styles.heroClusterRight)} />
+      <HeroCluster position="bottom" className={classNames(styles.heroCluster, styles.heroClusterBottom, styles.heroClusterLeft)} />
+      <HeroCluster position="bottom" className={classNames(styles.heroCluster, styles.heroClusterBottom, styles.heroClusterRight)} />
+    </div>
+
+    <div className={styles.heroBunting}>
+      <SwagBunting
+        width={2560}
+        height={240}
+        swags={WIDE_SWAGS}
+        half={20}
+        drop={40}
+        className={classNames(styles.sway, styles.heroBuntingWide)}
+      />
+      <SwagBunting
+        width={390}
+        height={90}
+        swags={PHONE_SWAGS}
+        half={9}
+        drop={22}
+        className={classNames(styles.sway, styles.heroBuntingPhone)}
+      />
+    </div>
+
+    <div className={styles.heroInner}>
+      <div className={styles.heroOverline}>{view.overline}</div>
+
+      <h1 aria-label={view.theme} className={styles.heroTitle}>
+        <svg className={styles.heroScript} viewBox="0 0 1100 240" aria-hidden>
+          <text
+            className={styles.heroHand}
+            x={550}
+            y={190}
+            textAnchor="middle"
+            textLength={1000}
+            lengthAdjust="spacingAndGlyphs"
+            fill="#FFF6E4"
+            stroke="#FFF6E4"
+            strokeWidth={4}
+            strokeLinejoin="round"
+            style={{ fontFamily: '"Dancing Script", cursive', fontWeight: 700, fontSize: 230 }}
+          >
+            {view.theme}
+          </text>
+        </svg>
+      </h1>
+
+      <svg className={styles.swash} viewBox="0 0 760 40" preserveAspectRatio="none" aria-hidden>
+        <path className={styles.swashPath} d="M10 26C150 4 320 2 460 16C560 26 660 30 750 10" fill="none" stroke="#E8B931" strokeWidth={6} strokeLinecap="round" />
+        <path
+          className={classNames(styles.swashPath, styles.swashPathSecond)}
+          d="M90 34C250 18 440 18 620 28"
+          fill="none"
+          stroke="#B8541F"
+          strokeWidth={3}
+          strokeLinecap="round"
+        />
+      </svg>
+
+      <p className={styles.motto}>
+        <span>{view.motto[0]}</span>
+        {view.motto[1] && <span>{view.motto[1]}</span>}
+      </p>
+
+      <div className={styles.heroWhen}>
+        <span className={onlyWide}>{view.whenLong}</span>
+        <span className={onlyPhone}>{view.whenShort}</span>
+        <span className={styles.heroDiamond} aria-hidden>
+          ◆
+        </span>
+        <span>{view.place}</span>
+      </div>
+
+      <div className={styles.heroActions}>
+        <GoldLink to={registerPath} className={styles.heroCta}>
+          REGISTER NOW
+        </GoldLink>
+        <Link to={programPath} className={classNames(styles.pill, styles.heroGhost)}>
+          View program
+        </Link>
+      </div>
+    </div>
+
+    <ZigzagEdge height={16} className={styles.heroEdge} />
+  </section>
+);
+
+export default HomeHero;

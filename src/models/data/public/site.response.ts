@@ -1,0 +1,71 @@
+import type { PaymentMethodEnum } from "../../../enums/payment.method.enum";
+
+/** A way to register, with what it costs. */
+export interface IRegistrationTypeResponse {
+  id: "solo" | "guest" | "family" | "comp";
+  name: string;
+  sub: string;
+  /** The alumnus's own fee. */
+  fee: number;
+  maxGuests: number;
+  guestFee: number;
+  available: boolean;
+}
+
+/** Where to send a payment, per method. */
+export interface IPayToResponse {
+  method: PaymentMethodEnum;
+  name: string;
+  hint: string;
+  accountName: string;
+  /** As shown; may be masked. */
+  accountNo: string;
+  /** What Copy puts on the clipboard. */
+  copyValue: string;
+  /** Merchant QR or map image; a labelled tile shows until one is set. */
+  imageUrl?: string;
+  imageLabel: string;
+}
+
+export interface IProgramItemResponse {
+  time: string;
+  title: string;
+  place: string;
+}
+
+export type INewsTag = "IMPORTANT" | "REGISTRATION" | "PROGRAM";
+
+export interface INewsResponse {
+  id: number;
+  tag: INewsTag;
+  title: string;
+  date: string;
+  excerpt: string;
+  imageUrl?: string;
+}
+
+/**
+ * Everything the public site shows about the event, in one call: when and
+ * where, fees, payment details, live counts, program, news and sponsors.
+ */
+export interface IPublicSiteResponse {
+  eventId: number;
+  title: string;
+  theme: string;
+  motto: string;
+  startsAt: string;
+  venue: string;
+  venueArea: string;
+  address: string;
+  registrationClosesAt: string;
+  contactEmail: string;
+  types: IRegistrationTypeResponse[];
+  payTo: IPayToResponse[];
+  stats: { registered: number; batches: number; guests: number };
+  topBatches: { batch: number; alumni: number }[];
+  program: IProgramItemResponse[];
+  news: INewsResponse[];
+  sponsors: { id: number; name: string; logoUrl?: string }[];
+  /** Graduation batches registrants can pick, newest first. */
+  batches: number[];
+}
