@@ -8,7 +8,6 @@ import { useAccountStore } from "../../store/data/account/account.store";
 import { protectedLayoutRoutes } from "../../routes/protected.route";
 import { mainLayoutRoutes } from "../../routes/main.routes";
 import { publicRoutes } from "../../routes/public.routes";
-import { adminPath, appPath } from "../../routes/common/main.route";
 import AccountServices from "../../services/data/account.services";
 import type { IRequest } from "../../models/common/request.model";
 import type { IAccountResponse } from "../../models/data/account/account.response";
@@ -93,12 +92,5 @@ export const useViewHook = () => {
     setTheme(buildThemeConfig(isDarkMode));
   }, [setTheme]);
 
-  // The splash is the staff app's start-up moment; alumni opening the
-  // public site go straight to the page.
-  const [showSplash] = useState(() => {
-    const path = window.location.pathname;
-    return path.startsWith(adminPath) || path.startsWith(`${appPath}/auth`);
-  });
-
-  return { routes, isResolving, showSplash };
+  return { routes, isResolving };
 };
