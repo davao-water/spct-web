@@ -3,15 +3,15 @@ import { useEffect, useRef, useState } from "react";
 /** How long the fade-out runs; matches the screen's opacity transition. */
 const FADE_MS = 350;
 
-/** How long the emblem takes to fill with water. */
+/** How long the gold ring takes to close round the seal. */
 export const WATER_FILL_MS = 1800;
 
-/** A moment at full before the page shows, so the full emblem registers. */
+/** A moment with the ring closed before the page shows, so it registers. */
 const FULL_HOLD_MS = 300;
 
 /**
  * When the loading screen shows and fades. Once shown it stays up until the
- * emblem has filled with water (and for as long as `loading` is true), then
+ * gold ring has closed round the seal (and for as long as `loading` is true), then
  * fades out before it is removed.
  */
 export const useLoadingScreen = (
