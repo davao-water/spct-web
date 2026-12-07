@@ -22,8 +22,9 @@ describe("unknown addresses", () => {
     expect(pageFor("/spct/alumni/admin/nope")).toBe(ErrorView);
   });
 
-  it("show the error page outside the app", () => {
-    expect(pageFor("/somewhere-else")).toBe(ErrorView);
+  it("show the public 404 outside the app too", () => {
+    expect(pageFor("/somewhere-else")).toBe(PublicNotFound);
+    expect(pageFor("/spct/other")).toBe(PublicNotFound);
   });
 
   it("leave real pages alone", () => {

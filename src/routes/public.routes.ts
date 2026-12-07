@@ -69,4 +69,11 @@ export const publicRoutes: IRoute[] = [
       { path: "*", Component: PublicNotFound },
     ],
   },
+  {
+    // Addresses outside /spct/alumni altogether (the dev server and
+    // vercel.json send them to the app) get the same page and layout.
+    id: "public_outside_app",
+    Component: PublicLayout,
+    children: [{ path: "*", Component: PublicNotFound }],
+  },
 ];

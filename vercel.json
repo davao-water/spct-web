@@ -11,6 +11,7 @@
     { "source": "/spct/alumni/assets/:path*", "destination": "/assets/:path*" },
     { "source": "/spct/alumni", "destination": "/index.html" },
     { "source": "/spct/alumni/", "destination": "/index.html" },
-    { "source": "/spct/alumni/:path*", "destination": "/index.html" }
+    { "source": "/spct/alumni/:path*", "destination": "/index.html" },
+    { "source": "/:path*", "destination": "/index.html" }
   ]
 }

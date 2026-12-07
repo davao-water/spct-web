@@ -24,10 +24,4 @@ export const protectedLayoutRoutes: IRoute[] = [
     label: "Error",
     Component: ErrorView,
   },
-  {
-    key: "*",
-    path: "*",
-    label: "Error",
-    Component: ErrorView,
-  },
 ];
