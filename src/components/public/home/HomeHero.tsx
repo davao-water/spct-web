@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 import { assignInlineVars } from "@vanilla-extract/dynamic";
 import { LuMapPin, LuPartyPopper, LuUsers } from "react-icons/lu";
+import appSeal from "../../../assets/logo/spct-seal.png";
 import heroPhoto from "../../../assets/public/hero-photo.jpg";
 import type { IHomeView, IScriptLines } from "../../../hook/public/home.hook";
 import { classNames } from "../../../hook/public/home.hook";
@@ -90,7 +91,13 @@ const HomeHero = ({ view }: IProps) => (
     </div>
 
     <div className={styles.heroInner}>
-      {view.host && <img src={view.host.logoUrl} alt={view.host.alt} title={view.host.alt} className={styles.heroHost} />}
+      {/* The host batch and the school, side by side as on the poster. */}
+      <div className={styles.heroLogos}>
+        {view.host && <img src={view.host.logoUrl} alt={view.host.alt} title={view.host.alt} className={styles.heroHost} />}
+        <span className={styles.heroSealDisc}>
+          <img src={appSeal} alt="St. Peter's College of Toril seal" title="St. Peter's College of Toril" className={styles.heroSeal} />
+        </span>
+      </div>
 
       <div className={styles.heroOverline}>{view.overline}</div>
 

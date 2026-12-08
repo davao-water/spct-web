@@ -222,17 +222,36 @@ export const heroOverline = style({
   "@media": { [PHONE]: { fontSize: 11, letterSpacing: "0.2em" } },
 });
 
-/** The host batch's round logo, above the title line as on the poster. */
-export const heroHost = style({
+/** The host batch's logo and the SPCT seal, above the title line as on the poster. */
+export const heroLogos = style({
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+  gap: 22,
+  marginBottom: 4,
+  "@media": { [PHONE]: { gap: 14, marginBottom: 0 } },
+});
+
+// Both badges share a size and a gold ring, which lifts their dark rims off the maroon.
+const badge = style({
   display: "block",
+  flex: "none",
   width: 112,
   height: 112,
   borderRadius: "50%",
-  // A gold ring lifts the logo's dark rim off the maroon.
   boxShadow: `0 0 0 3px rgba(229, 194, 122, .6), 0 10px 24px rgba(0, 0, 0, .35)`,
-  marginBottom: 4,
-  "@media": { [PHONE]: { width: 76, height: 76, marginBottom: 0 } },
+  "@media": { [PHONE]: { width: 76, height: 76 } },
 });
+
+export const heroHost = badge;
+
+/** The seal isn't round-edged on its own, so it sits on a white disc like the host logo's. */
+export const heroSealDisc = style([
+  badge,
+  { display: "grid", placeItems: "center", boxSizing: "border-box", padding: 6, background: "#FFFFFF" },
+]);
+
+export const heroSeal = style({ width: "100%", height: "100%", objectFit: "contain" });
 
 export const heroTitle = style({ margin: 0, lineHeight: 0, display: "flex", justifyContent: "center", width: "100%" });
 
