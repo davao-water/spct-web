@@ -137,6 +137,8 @@ export interface IHomeNews {
 export interface IHomeView {
   startsAt: string;
   overline: string;
+  /** The host batch's logo, when the event has one. */
+  host?: { logoUrl: string; alt: string };
   /** The motto, unquoted, for screen readers. */
   motto: string;
   /** The motto as the handwritten title: two lines on wide screens, three on phones. */
@@ -221,6 +223,10 @@ export const buildHomeView = (site: IPublicSiteResponse): IHomeView => {
   return {
     startsAt: site.startsAt,
     overline: site.title.toUpperCase(),
+    host: site.host && {
+      logoUrl: site.host.logoUrl,
+      alt: `${site.host.name}, Batch ${site.host.batch} — this year's host batch`,
+    },
     motto: site.motto,
     title: mottoTitle(site.motto),
     pillars: site.pillars,

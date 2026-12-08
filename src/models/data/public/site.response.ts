@@ -53,6 +53,8 @@ export interface IPublicSiteResponse {
   title: string;
   theme: string;
   motto: string;
+  /** The batch hosting this year's homecoming, shown with its logo in the hero. */
+  host?: { name: string; batch: number; logoUrl: string };
   /** The poster's call under the motto: "Balik.", "Magkita.", "Magsadya.". */
   pillars: string[];
   /** ISO time, or a bare date ("2027-05-16") while the time isn't announced. */

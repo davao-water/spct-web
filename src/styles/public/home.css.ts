@@ -222,6 +222,18 @@ export const heroOverline = style({
   "@media": { [PHONE]: { fontSize: 11, letterSpacing: "0.2em" } },
 });
 
+/** The host batch's round logo, above the title line as on the poster. */
+export const heroHost = style({
+  display: "block",
+  width: 112,
+  height: 112,
+  borderRadius: "50%",
+  // A gold ring lifts the logo's dark rim off the maroon.
+  boxShadow: `0 0 0 3px rgba(229, 194, 122, .6), 0 10px 24px rgba(0, 0, 0, .35)`,
+  marginBottom: 4,
+  "@media": { [PHONE]: { width: 76, height: 76, marginBottom: 0 } },
+});
+
 export const heroTitle = style({ margin: 0, lineHeight: 0, display: "flex", justifyContent: "center", width: "100%" });
 
 const write = keyframes({ to: { clipPath: "inset(-30% -2% -30% -2%)" } });

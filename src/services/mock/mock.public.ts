@@ -4,6 +4,8 @@
  * in-memory registrants as the admin mock (mock.db.ts), so a registration
  * made here appears on the admin dashboard and payment queue.
  */
+// The real API will send the host batch's logo as a URL; the mock bundles it.
+import hostLogo from "../../assets/logo/dosmildos-2002.png";
 import { PaymentMethodEnum } from "../../enums/payment.method.enum";
 import { RegistrantStatusEnum } from "../../enums/registrant.status.enum";
 import type {
@@ -51,6 +53,7 @@ const site = (): IPublicSiteResponse => {
     title: "SPCT 74th Grand Alumni Homecoming",
     theme: event.theme,
     motto: "Managlahi man ang dalan, usa’g gigikanan",
+    host: { name: "Dosmildos Petreans", batch: 2002, logoUrl: hostLogo },
     pillars: ["Balik.", "Magkita.", "Magsadya."],
     startsAt: event.startsAt,
     venue: event.venue,

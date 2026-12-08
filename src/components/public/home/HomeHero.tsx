@@ -90,6 +90,8 @@ const HomeHero = ({ view }: IProps) => (
     </div>
 
     <div className={styles.heroInner}>
+      {view.host && <img src={view.host.logoUrl} alt={view.host.alt} title={view.host.alt} className={styles.heroHost} />}
+
       <div className={styles.heroOverline}>{view.overline}</div>
 
       <h1 aria-label={view.motto} className={styles.heroTitle}>
