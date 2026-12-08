@@ -29,7 +29,7 @@ const LoadingScreen = ({ hidden = false, fillMs = 1800 }: IProps) => (
     className={hidden ? cx(styles.screen, styles.screenHidden) : styles.screen}
     role="status"
     aria-live="polite"
-    aria-label="Loading SPCT Grand Alumni Homecoming"
+    aria-label="Loading the SPCT 74th Grand Alumni Homecoming"
   >
     <img src={heroPhoto} alt="" aria-hidden className={home.heroPhoto} />
 
@@ -66,7 +66,7 @@ const LoadingScreen = ({ hidden = false, fillMs = 1800 }: IProps) => (
         </div>
       </div>
 
-      <div className={styles.overline}>SPCT GRAND ALUMNI HOMECOMING 2027</div>
+      <div className={styles.overline}>SPCT 74TH GRAND ALUMNI HOMECOMING</div>
       <p className={styles.script}>Welcome home</p>
       <svg className={styles.swash} viewBox="0 0 760 40" preserveAspectRatio="none" aria-hidden>
         <path d="M10 26C150 4 320 2 460 16C560 26 660 30 750 10" fill="none" stroke="#E8B931" strokeWidth={6} strokeLinecap="round" />

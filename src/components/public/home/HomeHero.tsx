@@ -1,4 +1,6 @@
 import { Link } from "react-router";
+import { assignInlineVars } from "@vanilla-extract/dynamic";
+import { LuMapPin, LuPartyPopper, LuUsers } from "react-icons/lu";
 import heroPhoto from "../../../assets/public/hero-photo.jpg";
 import type { IHomeView } from "../../../hook/public/home.hook";
 import { classNames } from "../../../hook/public/home.hook";
@@ -15,6 +17,13 @@ const WIDE_SWAGS: ISwag[] = [
 ];
 
 const PHONE_SWAGS: ISwag[] = [{ from: [80, 0], control: [195, 90], to: [310, 0], count: 11 }];
+
+/** The poster's icons for Balik, Magkita and Magsadya, in order. */
+const PILLAR_ICONS = [
+  { Icon: LuMapPin, tone: "gold" },
+  { Icon: LuUsers, tone: "green" },
+  { Icon: LuPartyPopper, tone: "orange" },
+] as const;
 
 type IProps = { view: IHomeView };
 
@@ -53,13 +62,18 @@ const HomeHero = ({ view }: IProps) => (
       <div className={styles.heroOverline}>{view.overline}</div>
 
       <h1 aria-label={view.theme} className={styles.heroTitle}>
-        <svg className={styles.heroScript} viewBox="0 0 1100 240" aria-hidden>
+        <svg
+          className={styles.heroScript}
+          viewBox={`0 0 ${view.themeWidth} 240`}
+          style={assignInlineVars({ [styles.scriptScale]: String(view.themeWidth / 1100) })}
+          aria-hidden
+        >
           <text
             className={styles.heroHand}
-            x={550}
+            x={view.themeWidth / 2}
             y={190}
             textAnchor="middle"
-            textLength={1000}
+            textLength={view.themeWidth - 100}
             lengthAdjust="spacingAndGlyphs"
             fill="#FFF6E4"
             stroke="#FFF6E4"
@@ -88,6 +102,20 @@ const HomeHero = ({ view }: IProps) => (
         <span>{view.motto[0]}</span>
         {view.motto[1] && <span>{view.motto[1]}</span>}
       </p>
+
+      {view.pillars.length > 0 && (
+        <ul className={styles.heroPillars}>
+          {view.pillars.map((word, i) => {
+            const { Icon, tone } = PILLAR_ICONS[i % PILLAR_ICONS.length];
+            return (
+              <li key={word} className={styles.heroPillar}>
+                <Icon className={styles.heroPillarIcon[tone]} aria-hidden />
+                {word}
+              </li>
+            );
+          })}
+        </ul>
+      )}
 
       <div className={styles.heroWhen}>
         <span className={onlyWide}>{view.whenLong}</span>

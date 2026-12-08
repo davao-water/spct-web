@@ -40,6 +40,12 @@ export const formatWhen = (iso: string, now = dayjs()) => {
 /** "9:41 PM". */
 export const formatClock = (iso: string) => dayjs(iso).format("h:mm A");
 
+/**
+ * Whether an event time carries a clock time. A bare date ("2027-05-16")
+ * means the day is announced but the time isn't yet, so none is shown.
+ */
+export const hasClockTime = (iso: string) => iso.includes("T");
+
 /** "Saturday, 11 December 2027". */
 export const formatLongDate = (iso: string) => dayjs(iso).format("dddd, D MMMM YYYY");
 

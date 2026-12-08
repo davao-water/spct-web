@@ -1,4 +1,4 @@
-import { globalStyle, keyframes, style, styleVariants } from "@vanilla-extract/css";
+import { createVar, fallbackVar, globalStyle, keyframes, style, styleVariants } from "@vanilla-extract/css";
 import { PUBLIC_COLORS as C, PUBLIC_FONTS as F } from "../../store/common/theme.store";
 import { PHONE } from "./public.css";
 
@@ -229,17 +229,24 @@ const ink = keyframes({ to: { strokeDashoffset: 0 } });
 const fillIn = keyframes({ to: { fillOpacity: 1 } });
 const draw = keyframes({ to: { strokeDashoffset: 0 } });
 
-/** "Mindanaoan", written in: a left-to-right wipe while the outline inks. */
+/**
+ * How much wider than "Mindanaoan" the theme is drawn (`themeWidth / 1100`),
+ * so a longer theme keeps the same letter height until it meets the edge.
+ */
+export const scriptScale = createVar();
+const SCALE = fallbackVar(scriptScale, "1");
+
+/** The theme, written in: a left-to-right wipe while the outline inks. */
 export const heroScript = style({
   display: "block",
-  width: "min(687px, 100%)",
+  width: `min(calc(687px * ${SCALE}), 100%)`,
   height: "auto",
   overflow: "visible",
   filter: "drop-shadow(0 4px 0 rgba(0,0,0,.18))",
   clipPath: "inset(-30% 100% -30% -2%)",
   animation: `${write} 3000ms cubic-bezier(.45,.05,.4,1) 500ms forwards`,
   "@media": {
-    [PHONE]: { width: "min(344px, 100%)", filter: "drop-shadow(0 3px 0 rgba(0,0,0,.18))" },
+    [PHONE]: { width: `min(calc(344px * ${SCALE}), 100%)`, filter: "drop-shadow(0 3px 0 rgba(0,0,0,.18))" },
     [REDUCE]: { clipPath: "none", animation: "none" },
   },
 });
@@ -298,6 +305,56 @@ export const motto = style({
       clipPath: "polygon(0 0, 100% 0, calc(100% - 12px) 50%, 100% 100%, 0 100%, 12px 50%)",
     },
   },
+});
+
+/** "Balik. | Magkita. | Magsadya." — the poster's three words, each with its icon. */
+export const heroPillars = style({
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+  flexWrap: "wrap",
+  // Column gap = the space on each side of the gold rule (see heroPillar).
+  gap: "8px 14px",
+  margin: "4px 0 0",
+  padding: 0,
+  listStyle: "none",
+  fontFamily: DISPLAY,
+  fontWeight: 800,
+  fontSize: 17,
+  letterSpacing: "0.12em",
+  textTransform: "uppercase",
+  color: "#FFF6E4",
+  // Phones drop the rules (see heroPillar), so the words space themselves.
+  "@media": { [PHONE]: { gap: "6px 16px", fontSize: 13, letterSpacing: "0.08em" } },
+});
+
+export const heroPillar = style({
+  display: "inline-flex",
+  alignItems: "center",
+  gap: 8,
+  selectors: {
+    // The poster's thin gold rule between the words.
+    "& + &::before": {
+      content: '""',
+      width: 1.5,
+      height: 20,
+      // Plus the pillar's own 8px gap, matching the 14px before the rule.
+      marginRight: 6,
+      background: C.goldLight,
+      opacity: 0.6,
+    },
+  },
+  "@media": {
+    // On a narrow phone the words wrap, and a rule would start the second line.
+    [PHONE]: { gap: 6, selectors: { "& + &::before": { display: "none" } } },
+  },
+});
+
+export const heroPillarIcon = styleVariants({
+  // Gold, green and orange as on the poster, lightened to read on maroon.
+  gold: { width: 20, height: 20, flex: "none", color: "#E8B931" },
+  green: { width: 20, height: 20, flex: "none", color: "#8CC084" },
+  orange: { width: 20, height: 20, flex: "none", color: "#F0A060" },
 });
 
 export const heroWhen = style({

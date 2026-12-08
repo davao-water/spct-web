@@ -13,7 +13,7 @@ const PublicNotFound = () => {
   return (
     <>
       <Hero
-        overline="SPCT GRAND ALUMNI HOMECOMING 2027"
+        overline="SPCT 74TH GRAND ALUMNI HOMECOMING"
         heading={
           <>
             <p className={styles.code} aria-hidden>

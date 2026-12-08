@@ -8,7 +8,7 @@ import * as styles from "../../styles/public/public.css";
  * Stand-in for a public page that hasn't been built yet: the page's hero, so
  * the menu can be walked end to end, and a way back home.
  */
-export const createPublicPlaceholder = (title: string, overline = "SPCT GRAND ALUMNI HOMECOMING 2027") => {
+export const createPublicPlaceholder = (title: string, overline = "SPCT 74TH GRAND ALUMNI HOMECOMING") => {
   const Placeholder = () => (
     <>
       <Hero overline={overline} title={title} text="This page is coming soon." />

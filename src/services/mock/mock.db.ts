@@ -278,10 +278,11 @@ registrants[0].guests = ["Liza Sunga", "Miguel Sunga"];
 export const events: IEventResponse[] = [
   {
     id: 1,
-    name: "2027 Mindanaoan Homecoming",
-    theme: "Mindanaoan",
-    startsAt: "2027-12-11T15:00:00+08:00",
-    venue: "SPCT Gymnasium",
+    name: "74th Grand Alumni Homecoming",
+    theme: "Indak Mindanao",
+    // Date only: the poster announces the day but not yet the time.
+    startsAt: "2027-05-16",
+    venue: "Saint Peter’s College of Toril",
     status: "live",
     gatesOpen: true,
     capacity: 1500,

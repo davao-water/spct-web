@@ -103,7 +103,7 @@ describe("Dashboard", () => {
     // Sider, header, headline figures and a page of registrants.
     await waitFor(() => text().includes("Showing 1–8 of") && text().includes("Total revenue collected"));
     expect(text()).toContain("Check-In Station");
-    expect(text()).toContain("2027 Mindanaoan Homecoming");
+    expect(text()).toContain("74th Grand Alumni Homecoming");
     const before = Number(buttonNamed("Verify payments")!.textContent!.replace(/\D/g, ""));
     expect(before).toBeGreaterThan(0);
 

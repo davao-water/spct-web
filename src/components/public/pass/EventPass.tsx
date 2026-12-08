@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import type { IMyRegistrationResponse } from "../../../models/data/public/registration.response";
 import * as styles from "../../../styles/public/pass.css";
+import { hasClockTime } from "../../../utils/format.utils";
 import { WovenCorner } from "../ornaments/Ornaments";
 
 type IProps = {
@@ -10,10 +11,11 @@ type IProps = {
   notchColor?: string;
 };
 
-/** "Sat, 11 Dec 2027 · 3:00 PM · SPCT Gymnasium". */
+/** "Sun, 16 May 2027 · 3:00 PM · SPCT Gymnasium" — no time while only the date is announced. */
 const passWhen = (startsAt: string, venue: string) => {
   const date = new Date(startsAt);
   const day = date.toLocaleDateString("en-PH", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Manila" });
+  if (!hasClockTime(startsAt)) return `${day.replace(",", "")} · ${venue}`;
   const time = date.toLocaleTimeString("en-PH", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Manila" });
   return `${day.replace(",", "")} · ${time.toUpperCase()} · ${venue}`;
 };

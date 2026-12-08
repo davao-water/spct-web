@@ -2,7 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState, type RefObject } from "rea
 import dayjs from "dayjs";
 import { useSite } from "../data/public/public.hook";
 import type { INewsTag, IPublicSiteResponse } from "../../models/data/public/site.response";
-import { formatShortDate } from "../../utils/format.utils";
+import { formatShortDate, hasClockTime } from "../../utils/format.utils";
 
 /** The public layout's scroll container (the body itself never scrolls). */
 const SCROLLER_ID = "public-scroller";
@@ -138,8 +138,12 @@ export interface IHomeView {
   startsAt: string;
   overline: string;
   theme: string;
+  /** The script title's drawing width: wider for a longer theme, so its letters aren't squeezed. */
+  themeWidth: number;
   /** The motto in two halves (split after its first comma) for the phone's two lines. */
   motto: [string, string];
+  /** "Balik.", "Magkita.", "Magsadya." — shown with an icon each under the motto. */
+  pillars: string[];
   whenShort: string;
   whenLong: string;
   place: string;
@@ -167,6 +171,7 @@ const shortYear = (batch?: number) => (batch ? `’${String(batch).slice(-2)}` :
 
 export const buildHomeView = (site: IPublicSiteResponse): IHomeView => {
   const starts = dayjs(site.startsAt);
+  const clock = hasClockTime(site.startsAt) ? " · h:mm A" : "";
   const ranked = site.topBatches.slice(0, 3);
   const podium = PODIUM_ORDER.flatMap((rank) => {
     const place = ranked[rank - 1];
@@ -177,9 +182,12 @@ export const buildHomeView = (site: IPublicSiteResponse): IHomeView => {
     startsAt: site.startsAt,
     overline: site.title.toUpperCase(),
     theme: site.theme,
+    // "Mindanaoan" (10 letters) was drawn at 1100; longer themes widen in step.
+    themeWidth: Math.max(1100, Math.round(site.theme.length * 105)),
     motto: splitMotto(site.motto),
-    whenShort: starts.format("ddd, D MMM YYYY · h:mm A"),
-    whenLong: starts.format("dddd, D MMMM YYYY · h:mm A"),
+    pillars: site.pillars,
+    whenShort: starts.format(`ddd, D MMM YYYY${clock}`),
+    whenLong: starts.format(`dddd, D MMMM YYYY${clock}`),
     place: site.venueArea,
     stats: [
       { key: "registered", value: site.stats.registered, label: "Registered alumni", sub: "and counting" },

@@ -48,14 +48,15 @@ const site = (): IPublicSiteResponse => {
 
   return {
     eventId: event.id,
-    title: "SPCT Grand Alumni Homecoming 2027",
-    theme: "Mindanaoan",
+    title: "SPCT 74th Grand Alumni Homecoming",
+    theme: event.theme,
     motto: "Managlahi man ang dalan, usa’g gigikanan",
+    pillars: ["Balik.", "Magkita.", "Magsadya."],
     startsAt: event.startsAt,
     venue: event.venue,
-    venueArea: "SPCT Gymnasium, Toril",
+    venueArea: "Saint Peter’s College of Toril, Toril, Davao City",
     address: "McArthur Highway, Crossing Bayabas, Toril, Davao City, Philippines",
-    registrationClosesAt: "2027-11-30T23:59:00+08:00",
+    registrationClosesAt: "2027-04-30T23:59:00+08:00",
     contactEmail: "alumni@spctalumni.org",
     types: TYPES,
     // Masked as in the design; the association's real numbers and QR images
@@ -84,9 +85,9 @@ const site = (): IPublicSiteResponse => {
       { time: "9:00 PM", title: "Grand raffle", place: "Main stage" },
     ],
     news: [
-      { id: 1, tag: "IMPORTANT", title: "Verify your payment early", date: "2027-11-02", excerpt: "Send your reference number and proof before 30 Nov so your QR pass is ready." },
-      { id: 2, tag: "REGISTRATION", title: "1,000 Petreans are coming home", date: "2027-10-28", excerpt: "Is your batch on the leaderboard yet?" },
-      { id: 3, tag: "PROGRAM", title: "The program is out", date: "2027-10-20", excerpt: "Dinner, recognition, live music and the grand raffle. See the full night." },
+      { id: 1, tag: "IMPORTANT", title: "Verify your payment early", date: "2027-04-02", excerpt: "Send your reference number and proof before 30 Apr so your QR pass is ready." },
+      { id: 2, tag: "REGISTRATION", title: "1,000 Petreans are coming home", date: "2027-03-28", excerpt: "Is your batch on the leaderboard yet?" },
+      { id: 3, tag: "PROGRAM", title: "The program is out", date: "2027-03-20", excerpt: "Dinner, recognition, live music and the grand raffle. See the full night." },
     ],
     sponsors: Array.from({ length: 6 }, (_, i) => ({ id: i + 1, name: `Sponsor ${i + 1}` })),
     batches: Array.from({ length: 50 }, (_, i) => 2024 - i),

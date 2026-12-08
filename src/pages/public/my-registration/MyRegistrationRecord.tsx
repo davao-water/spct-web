@@ -11,12 +11,16 @@ import { myRegistrationPath } from "../../../routes/common/main.route";
 import { PUBLIC_COLORS as C } from "../../../store/common/theme.store";
 import * as pub from "../../../styles/public/public.css";
 import * as styles from "../../../styles/public/pass.css";
-import { formatPeso } from "../../../utils/format.utils";
+import { formatPeso, hasClockTime } from "../../../utils/format.utils";
 
-const whenLine = (iso: string) =>
-  `${new Date(iso).toLocaleDateString("en-PH", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Manila" }).replace(",", "")} · ${new Date(iso)
-    .toLocaleTimeString("en-PH", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Manila" })
-    .toUpperCase()}`;
+const whenLine = (iso: string) => {
+  const day = new Date(iso)
+    .toLocaleDateString("en-PH", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Manila" })
+    .replace(",", "");
+  // No time while only the date is announced.
+  if (!hasClockTime(iso)) return day;
+  return `${day} · ${new Date(iso).toLocaleTimeString("en-PH", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Manila" }).toUpperCase()}`;
+};
 
 /** My Registration · the registrant's record, pass and payment. */
 const MyRegistrationRecord = () => {

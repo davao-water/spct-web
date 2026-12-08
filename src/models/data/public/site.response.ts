@@ -53,6 +53,9 @@ export interface IPublicSiteResponse {
   title: string;
   theme: string;
   motto: string;
+  /** The poster's call under the motto: "Balik.", "Magkita.", "Magsadya.". */
+  pillars: string[];
+  /** ISO time, or a bare date ("2027-05-16") while the time isn't announced. */
   startsAt: string;
   venue: string;
   venueArea: string;
