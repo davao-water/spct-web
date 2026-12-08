@@ -230,13 +230,13 @@ const fillIn = keyframes({ to: { fillOpacity: 1 } });
 const draw = keyframes({ to: { strokeDashoffset: 0 } });
 
 /**
- * How much wider than "Mindanaoan" the theme is drawn (`themeWidth / 1100`),
- * so a longer theme keeps the same letter height until it meets the edge.
+ * How much wider than "Mindanaoan" (1100 units) the title is drawn (`width / 1100`),
+ * so a longer title keeps the same letter height until it meets the edge.
  */
 export const scriptScale = createVar();
 const SCALE = fallbackVar(scriptScale, "1");
 
-/** The theme, written in: a left-to-right wipe while the outline inks. */
+/** The script title, written in: a left-to-right wipe while the outline inks. */
 export const heroScript = style({
   display: "block",
   width: `min(calc(687px * ${SCALE}), 100%)`,
@@ -278,33 +278,6 @@ export const swashPath = style({
 export const swashPathSecond = style({
   animationDelay: "3900ms",
   "@media": { [PHONE]: { display: "none" } },
-});
-
-export const motto = style({
-  margin: 0,
-  display: "inline-flex",
-  flexWrap: "wrap",
-  justifyContent: "center",
-  columnGap: "0.3em",
-  padding: "7px 38px",
-  background: C.gold,
-  color: "#3A1E24",
-  fontFamily: DISPLAY,
-  fontWeight: 900,
-  fontSize: 16,
-  lineHeight: "18px",
-  letterSpacing: "0.06em",
-  clipPath: "polygon(0 0, 100% 0, calc(100% - 19px) 50%, 100% 100%, 0 100%, 19px 50%)",
-  "@media": {
-    [PHONE]: {
-      flexDirection: "column",
-      padding: "8px 22px",
-      fontWeight: 800,
-      fontSize: 13,
-      letterSpacing: 0,
-      clipPath: "polygon(0 0, 100% 0, calc(100% - 12px) 50%, 100% 100%, 0 100%, 12px 50%)",
-    },
-  },
 });
 
 /** "Balik. | Magkita. | Magsadya." — the poster's three words, each with its icon. */

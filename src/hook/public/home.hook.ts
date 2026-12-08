@@ -137,12 +137,11 @@ export interface IHomeNews {
 export interface IHomeView {
   startsAt: string;
   overline: string;
-  theme: string;
-  /** The script title's drawing width: wider for a longer theme, so its letters aren't squeezed. */
-  themeWidth: number;
-  /** The motto in two halves (split after its first comma) for the phone's two lines. */
-  motto: [string, string];
-  /** "Balik.", "Magkita.", "Magsadya." — shown with an icon each under the motto. */
+  /** The motto, unquoted, for screen readers. */
+  motto: string;
+  /** The motto as the handwritten title: two lines on wide screens, three on phones. */
+  title: { wide: IScriptLines; phone: IScriptLines };
+  /** "Balik.", "Magkita.", "Magsadya." — shown with an icon each under the title. */
   pillars: string[];
   whenShort: string;
   whenLong: string;
@@ -159,10 +158,51 @@ export interface IHomeView {
   closesLabel: string;
 }
 
-const splitMotto = (motto: string): [string, string] => {
+/** Lines of handwritten text and the width to draw them at. */
+export interface IScriptLines {
+  lines: string[];
+  /** The SVG drawing width: about 105 units a letter at the 230-unit font, so nothing is squeezed. */
+  width: number;
+}
+
+const scriptLines = (lines: string[]): IScriptLines => ({
+  lines,
+  width: Math.max(1100, Math.max(...lines.map((line) => line.length)) * 105 + 100),
+});
+
+/** Breaks text at spaces into `count` lines of about equal length. */
+const balanceLines = (text: string, count: number): string[] => {
+  const target = text.length / count;
+  const lines: string[] = [];
+  let line = "";
+  for (const word of text.split(/\s+/).filter(Boolean)) {
+    const next = line ? `${line} ${word}` : word;
+    if (line && next.length > target && lines.length < count - 1) {
+      lines.push(line);
+      line = word;
+    } else line = next;
+  }
+  if (line) lines.push(line);
+  return lines;
+};
+
+/**
+ * The quoted motto as the hero's script title. Wide screens break it after
+ * its first comma, as the poster does; phones split that first half again so
+ * the letters stay large.
+ */
+const mottoTitle = (motto: string): IHomeView["title"] => {
   const comma = motto.indexOf(",");
-  if (comma < 0) return [`“${motto}”`, ""];
-  return [`“${motto.slice(0, comma + 1)}`, `${motto.slice(comma + 1).trim()}”`];
+  if (comma < 0) {
+    const quoted = `“${motto}”`;
+    return { wide: scriptLines([quoted]), phone: scriptLines(balanceLines(quoted, 2)) };
+  }
+  const first = `“${motto.slice(0, comma + 1)}`;
+  const second = `${motto.slice(comma + 1).trim()}”`;
+  return {
+    wide: scriptLines([first, second]),
+    phone: scriptLines([...balanceLines(first, 2), second]),
+  };
 };
 
 const PODIUM_ORDER = [2, 1, 3] as const;
@@ -181,10 +221,8 @@ export const buildHomeView = (site: IPublicSiteResponse): IHomeView => {
   return {
     startsAt: site.startsAt,
     overline: site.title.toUpperCase(),
-    theme: site.theme,
-    // "Mindanaoan" (10 letters) was drawn at 1100; longer themes widen in step.
-    themeWidth: Math.max(1100, Math.round(site.theme.length * 105)),
-    motto: splitMotto(site.motto),
+    motto: site.motto,
+    title: mottoTitle(site.motto),
     pillars: site.pillars,
     whenShort: starts.format(`ddd, D MMM YYYY${clock}`),
     whenLong: starts.format(`dddd, D MMMM YYYY${clock}`),

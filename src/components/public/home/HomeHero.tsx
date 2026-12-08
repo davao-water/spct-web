@@ -2,7 +2,7 @@ import { Link } from "react-router";
 import { assignInlineVars } from "@vanilla-extract/dynamic";
 import { LuMapPin, LuPartyPopper, LuUsers } from "react-icons/lu";
 import heroPhoto from "../../../assets/public/hero-photo.jpg";
-import type { IHomeView } from "../../../hook/public/home.hook";
+import type { IHomeView, IScriptLines } from "../../../hook/public/home.hook";
 import { classNames } from "../../../hook/public/home.hook";
 import { programPath, registerPath } from "../../../routes/common/main.route";
 import * as styles from "../../../styles/public/home.css";
@@ -25,9 +25,40 @@ const PILLAR_ICONS = [
   { Icon: LuPartyPopper, tone: "orange" },
 ] as const;
 
+/** Baseline of the first line, the gap between lines, and the room under the last, in drawing units. */
+const FIRST_BASELINE = 190;
+const LINE_STEP = 235;
+const DESCENT = 60;
+
+/** Handwritten lines, written in from left to right. */
+const ScriptTitle = ({ title, className }: { title: IScriptLines; className: string }) => (
+  <svg
+    className={classNames(styles.heroScript, className)}
+    viewBox={`0 0 ${title.width} ${FIRST_BASELINE + (title.lines.length - 1) * LINE_STEP + DESCENT}`}
+    style={assignInlineVars({ [styles.scriptScale]: String(title.width / 1100) })}
+    aria-hidden
+  >
+    <text
+      className={styles.heroHand}
+      textAnchor="middle"
+      fill="#FFF6E4"
+      stroke="#FFF6E4"
+      strokeWidth={4}
+      strokeLinejoin="round"
+      style={{ fontFamily: '"Dancing Script", cursive', fontWeight: 700, fontSize: 230 }}
+    >
+      {title.lines.map((line, i) => (
+        <tspan key={line} x={title.width / 2} y={FIRST_BASELINE + i * LINE_STEP}>
+          {line}
+        </tspan>
+      ))}
+    </text>
+  </svg>
+);
+
 type IProps = { view: IHomeView };
 
-/** The maroon festival hero: woven frame, bunting, the handwritten theme and the calls to action. */
+/** The maroon festival hero: woven frame, bunting, the motto handwritten as the title, and the calls to action. */
 const HomeHero = ({ view }: IProps) => (
   <section aria-label="Homecoming" className={styles.hero}>
     <img src={heroPhoto} alt="" aria-hidden className={styles.heroPhoto} />
@@ -61,29 +92,9 @@ const HomeHero = ({ view }: IProps) => (
     <div className={styles.heroInner}>
       <div className={styles.heroOverline}>{view.overline}</div>
 
-      <h1 aria-label={view.theme} className={styles.heroTitle}>
-        <svg
-          className={styles.heroScript}
-          viewBox={`0 0 ${view.themeWidth} 240`}
-          style={assignInlineVars({ [styles.scriptScale]: String(view.themeWidth / 1100) })}
-          aria-hidden
-        >
-          <text
-            className={styles.heroHand}
-            x={view.themeWidth / 2}
-            y={190}
-            textAnchor="middle"
-            textLength={view.themeWidth - 100}
-            lengthAdjust="spacingAndGlyphs"
-            fill="#FFF6E4"
-            stroke="#FFF6E4"
-            strokeWidth={4}
-            strokeLinejoin="round"
-            style={{ fontFamily: '"Dancing Script", cursive', fontWeight: 700, fontSize: 230 }}
-          >
-            {view.theme}
-          </text>
-        </svg>
+      <h1 aria-label={view.motto} className={styles.heroTitle}>
+        <ScriptTitle title={view.title.wide} className={onlyWide} />
+        <ScriptTitle title={view.title.phone} className={onlyPhone} />
       </h1>
 
       <svg className={styles.swash} viewBox="0 0 760 40" preserveAspectRatio="none" aria-hidden>
@@ -97,11 +108,6 @@ const HomeHero = ({ view }: IProps) => (
           strokeLinecap="round"
         />
       </svg>
-
-      <p className={styles.motto}>
-        <span>{view.motto[0]}</span>
-        {view.motto[1] && <span>{view.motto[1]}</span>}
-      </p>
 
       {view.pillars.length > 0 && (
         <ul className={styles.heroPillars}>
