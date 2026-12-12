@@ -52,6 +52,8 @@ export interface IRegistrationDraft {
   amount?: number;
   /** The chosen receipt's name. The file itself isn't kept across reloads. */
   receiptFileName: string;
+  /** Where the receipt was uploaded; empty until it is. */
+  receiptPath: string;
 }
 
 export const EMPTY_DRAFT: IRegistrationDraft = {
@@ -82,6 +84,7 @@ export const EMPTY_DRAFT: IRegistrationDraft = {
   method: PaymentMethodEnum.GCash,
   reference: "",
   receiptFileName: "",
+  receiptPath: "",
 };
 
 type States = {

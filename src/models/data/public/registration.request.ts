@@ -16,11 +16,13 @@ export interface IPaymentReportRequest {
   paidOn: string;
   amount: number;
   receiptFileName: string;
+  /** Where the receipt was uploaded ("incoming/…" in the payment-proofs bucket). */
+  receiptPath?: string;
 }
 
 /** The finished registration form. */
 export interface IRegistrationSubmitRequest {
-  eventId: number;
+  eventId: string;
   firstName: string;
   middleName?: string;
   lastName: string;
@@ -49,11 +51,11 @@ export interface IRegistrationSubmitRequest {
 }
 
 export interface IDuplicateCheckRequest {
-  eventId: number;
+  eventId: string;
   email: string;
 }
 
 export interface ISignInLinkRequest {
-  eventId: number;
+  eventId: string;
   email: string;
 }

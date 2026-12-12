@@ -14,7 +14,7 @@ export type IMethodFilter = "all" | PaymentMethodEnum;
 type IOptions = {
   open: boolean;
   /** Start on this proof (a row's Review button) instead of the oldest. */
-  startProofId?: number;
+  startProofId?: string;
   onClose: () => void;
 };
 
@@ -60,7 +60,7 @@ export const useVerifyPaymentHook = ({ open, startProofId, onClose }: IOptions) 
   }
 
   // A new proof starts with a blank note and an unturned receipt.
-  const [shownProofId, setShownProofId] = useState<number | undefined>(undefined);
+  const [shownProofId, setShownProofId] = useState<string | undefined>(undefined);
   if (proof?.id !== shownProofId) {
     setShownProofId(proof?.id);
     setNote("");

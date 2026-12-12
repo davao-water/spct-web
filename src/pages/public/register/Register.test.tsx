@@ -152,7 +152,7 @@ describe("Registration", () => {
     await waitFor(() => text().includes("Test Petrean") && text().includes("SPCT-27-"));
     expect(text()).toContain("Payment pending verification");
 
-    const list = await mockApi.registrants.getAll({ eventId: 1, search: "Test Petrean", page: 1, pageSize: 8 });
+    const list = await mockApi.registrants.getAll({ eventId: "1", search: "Test Petrean", page: 1, pageSize: 8 });
     expect(list.items[0]?.fullName).toBe("Test Petrean");
     expect(list.items[0]?.proofId).toBeDefined();
   }, 30_000);

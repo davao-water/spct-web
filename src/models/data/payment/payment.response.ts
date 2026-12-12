@@ -10,8 +10,8 @@ export interface IPaymentCheckResponse {
 
 /** An uploaded payment proof waiting for a staff decision. */
 export interface IPaymentProofResponse {
-  id: number;
-  registrantId: number;
+  id: string;
+  registrantId: string;
   referenceNo: string;
   fullName: string;
   batch: number;

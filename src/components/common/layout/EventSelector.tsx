@@ -24,7 +24,7 @@ const Dot = ({ status }: { status: IEventStatus }) => (
 type IProps = {
   events: IEventResponse[];
   event?: IEventResponse;
-  onSelect: (eventId: number) => void;
+  onSelect: (eventId: string) => void;
   onManage: () => void;
   className?: string;
 };
@@ -34,7 +34,7 @@ const EventSelector = ({ events, event, onSelect, onManage, className }: IProps)
   const { token } = useToken();
   const items: MenuProps["items"] = [
     ...events.map((e) => ({
-      key: String(e.id),
+      key: e.id,
       icon: <Dot status={e.status} />,
       label: `${e.name} · ${STATUS_WORD[e.status]}`,
     })),
@@ -50,8 +50,8 @@ const EventSelector = ({ events, event, onSelect, onManage, className }: IProps)
       menu={{
         items,
         selectable: true,
-        selectedKeys: event ? [String(event.id)] : [],
-        onClick: ({ key }) => (key === "manage" ? onManage() : onSelect(Number(key))),
+        selectedKeys: event ? [event.id] : [],
+        onClick: ({ key }) => (key === "manage" ? onManage() : onSelect(key)),
       }}
     >
       <Button

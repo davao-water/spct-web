@@ -10,6 +10,10 @@ export const portalPath = "/apps";
 // router has no `basename`, so these are absolute browser paths.
 export const appPath = "/spct/alumni";
 
+// Where the DCWD portal hands over its token, and — with Supabase configured —
+// the staff email sign-in page its link comes back to.
+export const staffSignInPath = `${appPath}/auth`;
+
 // ─── Staff (admin) app ───────────────────────────────────────────────────────
 // Signed-in staff screens live under /admin; the public site has the root.
 export const adminPath = `${appPath}/admin`;
@@ -25,7 +29,7 @@ export const cmsPath = `${adminPath}/cms`;
 export const reportsPath = `${adminPath}/reports`;
 export const settingsPath = `${adminPath}/settings`;
 
-export const registrantDetailPath = (registrantId: number) =>
+export const registrantDetailPath = (registrantId: string) =>
   `${registrantsPath}/${registrantId}`;
 export const exportsPath = `${reportsPath}/exports`;
 export const eventsPath = `${settingsPath}/events`;

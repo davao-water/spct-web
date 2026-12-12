@@ -8,10 +8,10 @@ export const dashboardQueryKey = ["dashboard"];
 const LIVE_REFRESH_MS = 30_000;
 
 /** The headline cards. Refreshes itself while the screen is open. */
-export const useDashboardSummary = (eventId: number | null) =>
+export const useDashboardSummary = (eventId: string | null) =>
   useQuery<IDashboardSummaryResponse>({
     queryKey: [...dashboardQueryKey, eventId],
-    queryFn: () => DashboardServices.getSummary({ eventId: eventId as number }),
+    queryFn: () => DashboardServices.getSummary({ eventId: eventId as string }),
     enabled: eventId != null,
     refetchInterval: LIVE_REFRESH_MS,
   });

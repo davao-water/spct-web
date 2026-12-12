@@ -23,10 +23,10 @@ export const useRegistrants = (request: IRegistrantListRequest | null) =>
   });
 
 /** Every batch with registrants, newest first, for the batch filter. */
-export const useBatches = (eventId: number | null) =>
+export const useBatches = (eventId: string | null) =>
   useQuery<IBatchResponse[]>({
     queryKey: [...registrantsQueryKey, "batches", eventId],
-    queryFn: () => RegistrantServices.getBatches({ eventId: eventId as number }),
+    queryFn: () => RegistrantServices.getBatches({ eventId: eventId as string }),
     enabled: eventId != null,
     staleTime: 5 * 60_000,
   });

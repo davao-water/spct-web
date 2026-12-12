@@ -33,10 +33,10 @@ export interface IProgramItemResponse {
   place: string;
 }
 
-export type INewsTag = "IMPORTANT" | "REGISTRATION" | "PROGRAM";
+export type INewsTag = "IMPORTANT" | "REGISTRATION" | "PROGRAM" | "NEWS";
 
 export interface INewsResponse {
-  id: number;
+  id: string;
   tag: INewsTag;
   title: string;
   date: string;
@@ -49,7 +49,7 @@ export interface INewsResponse {
  * where, fees, payment details, live counts, program, news and sponsors.
  */
 export interface IPublicSiteResponse {
-  eventId: number;
+  eventId: string;
   title: string;
   theme: string;
   motto: string;
@@ -70,7 +70,7 @@ export interface IPublicSiteResponse {
   topBatches: { batch: number; alumni: number }[];
   program: IProgramItemResponse[];
   news: INewsResponse[];
-  sponsors: { id: number; name: string; logoUrl?: string }[];
+  sponsors: { id: string; name: string; logoUrl?: string }[];
   /** Graduation batches registrants can pick, newest first. */
   batches: number[];
 }

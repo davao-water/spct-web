@@ -1,0 +1,6 @@
+id,name,description,created_at
+11000000-0000-4000-8000-000000000001,Event Administrator,Full access to every module,2027-08-01 09:00:00+08
+11000000-0000-4000-8000-000000000002,Finance,Verifies payments and runs exports,2027-08-01 09:00:00+08
+11000000-0000-4000-8000-000000000003,Registration Staff,Manages registrants and helps at check-in,2027-08-01 09:00:00+08
+11000000-0000-4000-8000-000000000004,Check-In Staff,Scans QR passes at the gates,2027-08-01 09:00:00+08
+11000000-0000-4000-8000-000000000005,Raffle Operator,Runs the raffle draw console,2027-08-01 09:00:00+08

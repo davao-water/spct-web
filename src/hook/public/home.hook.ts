@@ -125,7 +125,7 @@ export interface IPodiumPlace {
 }
 
 export interface IHomeNews {
-  id: number;
+  id: string;
   tag: INewsTag;
   title: string;
   dateLabel: string;

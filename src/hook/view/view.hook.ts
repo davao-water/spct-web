@@ -9,6 +9,7 @@ import { protectedLayoutRoutes } from "../../routes/protected.route";
 import { mainLayoutRoutes } from "../../routes/main.routes";
 import { publicRoutes } from "../../routes/public.routes";
 import AccountServices from "../../services/data/account.services";
+import StaffAuthServices from "../../services/data/auth/staff.auth.services";
 import type { IRequest } from "../../models/common/request.model";
 import type { IAccountResponse } from "../../models/data/account/account.response";
 import {
@@ -19,31 +20,38 @@ import {
   setStoredToken,
   setStoredUser,
 } from "../../utils/auth.storage.utils";
+import { getApiErrorMessage, isApiError } from "../../utils/error.utils";
 import { useLayoutEffect, useMemo, useState } from "react";
 
 /** A refused token: the stored session is cleared. */
 const TOKEN_REFUSED = new Set([401, 403]);
 
+/** Staff sign in by Supabase email link instead of the portal. */
+const emailSignIn = StaffAuthServices.usesEmailSignIn;
+
 export const useViewHook = () => {
   const setTheme = useThemeStore((state) => state.setTheme);
   const setUserDetails = useAccountStore((state) => state.setUserDetails);
+  const setSignInError = useAccountStore((state) => state.setSignInError);
 
   // Before anything renders: a ?token= from the portal is stored and taken out
   // of the address bar (no reload). Done in the initializer rather than an
   // effect, so the very first render already knows whether someone is signed
-  // in.
+  // in. With email sign-in there is no portal token.
   const [token] = useState(() => {
+    if (emailSignIn) return null;
     captureTokenFromUrl();
     return getStoredToken();
   });
 
   // The account saved last time shows at once; /me refreshes it.
   useLayoutEffect(() => {
+    if (emailSignIn) return;
     const user = getStoredUser();
     if (user) setUserDetails(user);
   }, [setUserDetails]);
 
-  const meEnabled = !!token;
+  const meEnabled = emailSignIn || !!token;
 
   // Who is signed in, fetched while the loading screen is up. What it returns
   // — the account, and the token it carries — is saved to localStorage.
@@ -53,6 +61,25 @@ export const useViewHook = () => {
     refetchOnWindowFocus: false,
     retry: false,
     queryFn: async ({ signal }) => {
+      if (emailSignIn) {
+        // The Supabase session (from a sign-in link just opened, or kept from
+        // before) and the staff profile it belongs to.
+        try {
+          const account = await StaffAuthServices.getAccount();
+          if (account) setUserDetails(account);
+          return account;
+        } catch (error) {
+          // Not on the event team, or access turned off: sign that login out
+          // and say why on the sign-in page.
+          if (isApiError(error) && TOKEN_REFUSED.has(error.status)) {
+            setSignInError(getApiErrorMessage(error, "This account can't open the staff app."));
+            await StaffAuthServices.signOut();
+            return null;
+          }
+          throw error;
+        }
+      }
+
       const response = await AccountServices.getMeWithStatus({
         config: { signal },
       } as IRequest);

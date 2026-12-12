@@ -1,0 +1,2 @@
+event_id,opens_on,closes_on,capacity,status,flag_duplicates,allow_pay_later,require_proof,updated_at
+10000000-0000-4000-8000-000000000001,2027-08-01,2027-11-30,1500,open,true,true,true,2027-08-01 09:00:00+08

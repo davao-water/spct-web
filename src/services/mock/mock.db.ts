@@ -277,7 +277,7 @@ registrants[0].guests = ["Liza Sunga", "Miguel Sunga"];
 
 export const events: IEventResponse[] = [
   {
-    id: 1,
+    id: "1",
     name: "74th Grand Alumni Homecoming",
     theme: "Indak Mindanao",
     // Date only: the poster announces the day but not yet the time.
@@ -288,7 +288,7 @@ export const events: IEventResponse[] = [
     capacity: 1500,
   },
   {
-    id: 2,
+    id: "2",
     name: "2025 Grand Alumni Homecoming",
     theme: "Balik Toril",
     startsAt: "2025-12-13T15:00:00+08:00",
@@ -301,28 +301,28 @@ export const events: IEventResponse[] = [
 
 const notifications: INotificationResponse[] = [
   {
-    id: 1,
+    id: "1",
     title: "12 new payment proofs",
     body: "Uploaded in the last hour. Oldest is waiting 3 days.",
     createdAt: ago(8 * MINUTE),
     read: false,
   },
   {
-    id: 2,
+    id: "2",
     title: "Gate B scanner reconnected",
     body: "It was offline for 2 minutes; 6 check-ins synced.",
     createdAt: ago(21 * MINUTE),
     read: false,
   },
   {
-    id: 3,
+    id: "3",
     title: "Raffle draw at 10:30 PM",
     body: "Open Raffle Control 10 minutes before to test the display.",
     createdAt: ago(45 * MINUTE),
     read: false,
   },
   {
-    id: 4,
+    id: "4",
     title: "Capacity at 80%",
     body: "1,200 of 1,500 seats taken.",
     createdAt: ago(2 * DAY),
@@ -333,7 +333,7 @@ const notifications: INotificationResponse[] = [
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
 /** The registrants of one event: the generated ones belong to the live event. */
-const registrantsOf = (eventId: number) => (eventId === events[0].id ? registrants : []);
+const registrantsOf = (eventId: string) => (eventId === events[0].id ? registrants : []);
 
 export const priceOf = (registrant: IMockRegistrant) =>
   registrant.amountDue ?? PRICES[registrant.type] ?? 0;
@@ -343,7 +343,7 @@ const isConfirmed = (registrant: IMockRegistrant) =>
   registrant.status === RegistrantStatusEnum.CheckedIn;
 
 export const toListItem = (registrant: IMockRegistrant): IRegistrantListItemResponse => ({
-  id: registrant.id,
+  id: String(registrant.id),
   referenceNo: registrant.referenceNo,
   fullName: registrant.fullName,
   batch: registrant.batch,
@@ -354,7 +354,7 @@ export const toListItem = (registrant: IMockRegistrant): IRegistrantListItemResp
   updatedAt: registrant.updatedAt,
   gate: registrant.gate,
   note: registrant.note,
-  proofId: registrant.proof?.id,
+  proofId: registrant.proof && String(registrant.proof.id),
 });
 
 const ACCOUNTS: Record<PaymentMethodEnum, { account: string; label: string }> = {
@@ -370,8 +370,8 @@ const toProof = (registrant: IMockRegistrant, proof: IMockProof): IPaymentProofR
   const [firstName, lastName = ""] = registrant.fullName.split(" ");
   const account = ACCOUNTS[registrant.method];
   return {
-    id: proof.id,
-    registrantId: registrant.id,
+    id: String(proof.id),
+    registrantId: String(registrant.id),
     referenceNo: registrant.referenceNo,
     fullName: registrant.fullName,
     batch: registrant.batch,
@@ -539,7 +539,7 @@ export const mockApi = {
     },
 
     review: (request: IPaymentReviewRequest) => {
-      const registrant = registrants.find((r) => r.proof?.id === request.proofId);
+      const registrant = registrants.find((r) => r.proof && String(r.proof.id) === request.proofId);
       if (!registrant) {
         return mockError(404, "That payment was already reviewed by someone else.");
       }

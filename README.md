@@ -6,12 +6,17 @@ DCWD web app — React 19, TypeScript, Vite, Ant Design 5.
 
 ```bash
 npm install
-cp .env.example .env.development   # then set VITE_API_BASE_URL_DEV
+cp .env.example .env.development   # then set the Supabase keys (or VITE_API_BASE_URL_DEV)
 npm run dev
 ```
 
-Open `http://localhost:5173/spct/alumni/auth?token=<token>`. The app has no login form: the
-DCWD portal hands over the token, and the app loads the signed-in account from `account/me`.
+The public site is at `http://localhost:5173/spct/alumni/`.
+
+- **With Supabase** (`VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` set): the database is in
+  `supabase/`. Set it up with `supabase/README.md` ("Connect the app"). Staff sign in at
+  `/spct/alumni/auth` with an emailed link.
+- **Without:** the app runs on built-in sample data, and the DCWD portal signs staff in through
+  `/spct/alumni/auth?token=<token>` and `account/me`.
 
 ## Scripts
 

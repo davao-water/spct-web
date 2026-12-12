@@ -1,12 +1,12 @@
 import type { IEventResponse } from "../../../models/data/event/event.response";
+import { isSupabaseConfigured } from "../../../utils/supabase.utils";
 import { mockApi } from "../../mock/mock.db";
+import { supabaseAdminApi } from "../../supabase/supabase.admin";
 
-/**
- * Homecoming events. Mocked until the API exists; the real call will be
- * `requests.get("events").then((res) => res.data)`.
- */
+/** Homecoming events: admin_list_events, or the mock without Supabase. */
 const EventServices = {
-  getAll: (): Promise<IEventResponse[]> => mockApi.events.getAll(),
+  getAll: (): Promise<IEventResponse[]> =>
+    isSupabaseConfigured ? supabaseAdminApi.events.getAll() : mockApi.events.getAll(),
 };
 
 export default EventServices;

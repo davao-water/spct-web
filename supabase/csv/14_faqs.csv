@@ -1,0 +1,12 @@
+id,event_id,topic_id,question,answer,is_published,sort_order
+28000000-0000-4000-8000-000000000001,10000000-0000-4000-8000-000000000001,27000000-0000-4000-8000-000000000001,Who can register?,Any SPCT alumnus from any batch and department. Guests register under an alumnus.,true,1
+28000000-0000-4000-8000-000000000002,10000000-0000-4000-8000-000000000001,27000000-0000-4000-8000-000000000001,I registered twice by mistake. What do I do?,Contact the alumni office and we will merge or cancel the duplicate.,true,2
+28000000-0000-4000-8000-000000000003,10000000-0000-4000-8000-000000000001,27000000-0000-4000-8000-000000000002,How can I pay?,"GCash, Maya, bank deposit or cash at the alumni office.",true,3
+28000000-0000-4000-8000-000000000004,10000000-0000-4000-8000-000000000001,27000000-0000-4000-8000-000000000002,My payment was not accepted. What now?,"Check the email we sent for the reason, then tap Pay again in My registration.",true,4
+28000000-0000-4000-8000-000000000005,10000000-0000-4000-8000-000000000001,27000000-0000-4000-8000-000000000003,How many guests can I bring?,Alumni + Guest allows up to 2 guests at ₱800 each. Alumni + Family allows up to 4 at ₱600 each.,true,5
+28000000-0000-4000-8000-000000000006,10000000-0000-4000-8000-000000000001,27000000-0000-4000-8000-000000000004,What time should I arrive?,Check-in opens at 3:00 PM. The opening program starts at 5:00 PM.,true,6
+28000000-0000-4000-8000-000000000007,10000000-0000-4000-8000-000000000001,27000000-0000-4000-8000-000000000005,What do I show at the gate?,Show the QR pass from your confirmation email or My registration. Staff can also find you by name.,true,7
+28000000-0000-4000-8000-000000000008,10000000-0000-4000-8000-000000000001,27000000-0000-4000-8000-000000000006,Who can join the raffle?,Checked-in alumni and guests marked eligible. Winners must be present when drawn.,true,8
+28000000-0000-4000-8000-000000000009,10000000-0000-4000-8000-000000000001,27000000-0000-4000-8000-000000000007,Is there parking?,"Yes, inside campus on a first-come basis. Drop-off is at the gym main entrance.",true,9
+28000000-0000-4000-8000-000000000010,10000000-0000-4000-8000-000000000001,27000000-0000-4000-8000-000000000008,Where can I see the program?,On the Program page. On event day it shows what is happening now.,true,10
+28000000-0000-4000-8000-000000000011,10000000-0000-4000-8000-000000000001,27000000-0000-4000-8000-000000000009,How do I reach the alumni office?,"Email alumni@spctalumni.org, Monday to Friday, 8 AM to 5 PM.",true,11

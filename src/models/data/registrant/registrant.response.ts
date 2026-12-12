@@ -3,7 +3,7 @@ import type { RegistrantStatusEnum } from "../../../enums/registrant.status.enum
 
 /** One row of the registrants table. */
 export interface IRegistrantListItemResponse {
-  id: number;
+  id: string;
   referenceNo: string;
   fullName: string;
   batch: number;
@@ -18,7 +18,7 @@ export interface IRegistrantListItemResponse {
   /** Why a payment was rejected. */
   note?: string;
   /** Set while a payment proof waits for review. */
-  proofId?: number;
+  proofId?: string;
 }
 
 export interface IRegistrantListResponse {

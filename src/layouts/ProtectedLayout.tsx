@@ -1,11 +1,12 @@
 import { Drawer, Layout } from "antd";
-import { Outlet } from "react-router";
+import { Navigate, Outlet } from "react-router";
 import ProtectedHeader from "../components/common/layout/ProtectedHeader";
 import ProtectedSider from "../components/common/layout/ProtectedSider";
 import WovenLine from "../components/common/brand/WovenLine";
 import { useProtectedLayoutHook } from "../hook/layout/protected.hook";
 import { NavTreeContext } from "../hook/layout/nav.hook";
 import { navTree } from "../routes/nav.tree";
+import { staffSignInPath } from "../routes/common/main.route";
 import {
   body,
   content,
@@ -21,6 +22,7 @@ const { Sider, Content } = Layout;
  */
 const ProtectedLayout = () => {
   const l = useProtectedLayoutHook();
+  if (l.needsSignIn) return <Navigate to={staffSignInPath} replace />;
 
   return (
     <NavTreeContext.Provider value={navTree}>

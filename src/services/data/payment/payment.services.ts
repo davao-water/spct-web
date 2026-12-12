@@ -4,20 +4,20 @@ import type {
 } from "../../../models/data/payment/payment.request";
 import type { IPaymentQueueResponse } from "../../../models/data/payment/payment.response";
 import type { IRegistrantListItemResponse } from "../../../models/data/registrant/registrant.response";
+import { isSupabaseConfigured } from "../../../utils/supabase.utils";
 import { mockApi } from "../../mock/mock.db";
+import { supabaseAdminApi } from "../../supabase/supabase.admin";
 
 /**
- * Payment proofs waiting for review. Mocked until the API exists; the real
- * calls will be `requests.get("events/{eventId}/payments/queue", { params })`
- * and `requests.post("payments/{proofId}/review", body)`, each returning
- * `res.data`.
+ * Payment proofs waiting for review: admin_payment_queue (with links to the
+ * private receipts) and admin_review_payment, or the mock without Supabase.
  */
 const PaymentServices = {
   getQueue: (request: IPaymentQueueRequest): Promise<IPaymentQueueResponse> =>
-    mockApi.payments.getQueue(request),
+    isSupabaseConfigured ? supabaseAdminApi.payments.getQueue(request) : mockApi.payments.getQueue(request),
 
   review: (request: IPaymentReviewRequest): Promise<IRegistrantListItemResponse> =>
-    mockApi.payments.review(request),
+    isSupabaseConfigured ? supabaseAdminApi.payments.review(request) : mockApi.payments.review(request),
 };
 
 export default PaymentServices;

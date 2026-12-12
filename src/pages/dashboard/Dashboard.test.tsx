@@ -57,8 +57,8 @@ const buttonNamed = (name: string) =>
 
 describe("mock API", () => {
   it("keeps the dashboard figures consistent with the registrants", async () => {
-    const summary = await mockApi.dashboard.getSummary({ eventId: 1 });
-    const list = await mockApi.registrants.getAll({ eventId: 1, page: 1, pageSize: 8 });
+    const summary = await mockApi.dashboard.getSummary({ eventId: "1" });
+    const list = await mockApi.registrants.getAll({ eventId: "1", page: 1, pageSize: 8 });
     expect(summary.registrations.total).toBe(list.counts.all);
     expect(summary.payments.confirmed).toBe(
       list.counts[RegistrantStatusEnum.Verified] + list.counts[RegistrantStatusEnum.CheckedIn],
@@ -67,14 +67,14 @@ describe("mock API", () => {
   });
 
   it("refuses a rejection without a note", async () => {
-    const queue = await mockApi.payments.getQueue({ eventId: 1 });
+    const queue = await mockApi.payments.getQueue({ eventId: "1" });
     await expect(
       mockApi.payments.review({ proofId: queue.items[0].id, decision: "reject" }),
     ).rejects.toMatchObject({ status: 400 });
   });
 
   it("returns nothing for an event without registrants", async () => {
-    const list = await mockApi.registrants.getAll({ eventId: 2, page: 1, pageSize: 8 });
+    const list = await mockApi.registrants.getAll({ eventId: "2", page: 1, pageSize: 8 });
     expect(list.total).toBe(0);
   });
 });

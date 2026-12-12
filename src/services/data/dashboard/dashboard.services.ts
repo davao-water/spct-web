@@ -1,14 +1,13 @@
 import type { IDashboardSummaryRequest } from "../../../models/data/dashboard/dashboard.request";
 import type { IDashboardSummaryResponse } from "../../../models/data/dashboard/dashboard.response";
+import { isSupabaseConfigured } from "../../../utils/supabase.utils";
 import { mockApi } from "../../mock/mock.db";
+import { supabaseAdminApi } from "../../supabase/supabase.admin";
 
-/**
- * The dashboard's headline figures. Mocked until the API exists; the real call
- * will be `requests.get("events/{eventId}/dashboard").then((res) => res.data)`.
- */
+/** The dashboard's headline figures: admin_dashboard_summary, or the mock without Supabase. */
 const DashboardServices = {
   getSummary: (request: IDashboardSummaryRequest): Promise<IDashboardSummaryResponse> =>
-    mockApi.dashboard.getSummary(request),
+    isSupabaseConfigured ? supabaseAdminApi.dashboard.getSummary(request) : mockApi.dashboard.getSummary(request),
 };
 
 export default DashboardServices;

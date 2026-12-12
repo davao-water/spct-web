@@ -1,0 +1,5 @@
+id,event_id,name,code,account_name,account_number,instructions,requires_proof,is_active,sort_order
+35000000-0000-4000-8000-000000000001,10000000-0000-4000-8000-000000000001,GCash,gcash,SPCT Alumni Association,0917 •••• 482,,true,true,1
+35000000-0000-4000-8000-000000000002,10000000-0000-4000-8000-000000000001,Maya,maya,SPCT Alumni Association,0918 •••• 207,,true,true,2
+35000000-0000-4000-8000-000000000003,10000000-0000-4000-8000-000000000001,Bank deposit,bank_deposit,SPCT Alumni Assoc. · BDO,•••• 5530,,true,true,3
+35000000-0000-4000-8000-000000000004,10000000-0000-4000-8000-000000000001,Cash,cash,"Alumni office, Mon–Fri",8 AM – 5 PM,,false,true,4

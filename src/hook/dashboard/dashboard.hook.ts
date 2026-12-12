@@ -72,7 +72,7 @@ export const useDashboardHook = () => {
   );
   // `session` changes on every opening; the drawer is keyed by it, so each
   // opening starts fresh on the proof asked for.
-  const [drawer, setDrawer] = useState<{ open: boolean; proofId?: number; session: number }>({
+  const [drawer, setDrawer] = useState<{ open: boolean; proofId?: string; session: number }>({
     open: false,
     session: 0,
   });
@@ -193,13 +193,13 @@ export const useDashboardHook = () => {
     toggleColumn,
 
     // Navigation
-    viewRegistrant: (id: number) => navigate(registrantDetailPath(id)),
+    viewRegistrant: (id: string) => navigate(registrantDetailPath(id)),
     goToExports: () => navigate(exportsPath),
     addRegistrant: () => navigate(`${registrantsPath}/all`),
 
     // Payment review drawer
     drawer,
-    openReview: (proofId?: number) =>
+    openReview: (proofId?: string) =>
       setDrawer((current) => ({ open: true, proofId, session: current.session + 1 })),
     closeReview: () => setDrawer((current) => ({ ...current, open: false })),
   };

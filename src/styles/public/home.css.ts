@@ -1016,6 +1016,7 @@ export const newsTagColor = styleVariants({
   IMPORTANT: { background: "#A3261F" },
   REGISTRATION: { background: C.maroon },
   PROGRAM: { background: C.green },
+  NEWS: { background: C.maroon },
 });
 
 export const newsRule = style({ flex: "none", height: 3, background: C.gold, "@media": { [PHONE]: { display: "none" } } });

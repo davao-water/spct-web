@@ -1,0 +1,284 @@
+table_order,group,table,column,data_type,nullable,default,key,references,allowed_values_or_notes,table_description
+1,System,events,id,uuid,NO,gen_random_uuid(),PK,,Primary key,"One row per homecoming. Each event keeps its own registrations, content and reports (Admin · System Settings · Event / Events)."
+1,System,events,name,text,NO,,,,"Event name, e.g. 2027 Grand Alumni Homecoming","One row per homecoming. Each event keeps its own registrations, content and reports (Admin · System Settings · Event / Events)."
+1,System,events,theme,text,YES,,,,"Theme word shown in handwritten style, e.g. Mindanaoan","One row per homecoming. Each event keeps its own registrations, content and reports (Admin · System Settings · Event / Events)."
+1,System,events,slogan,text,YES,,,,Slogan line,"One row per homecoming. Each event keeps its own registrations, content and reports (Admin · System Settings · Event / Events)."
+1,System,events,event_date,date,NO,,,,Event day,"One row per homecoming. Each event keeps its own registrations, content and reports (Admin · System Settings · Event / Events)."
+1,System,events,start_time,time,YES,,,,Doors / program start time,"One row per homecoming. Each event keeps its own registrations, content and reports (Admin · System Settings · Event / Events)."
+1,System,events,venue_name,text,YES,,,,Venue name,"One row per homecoming. Each event keeps its own registrations, content and reports (Admin · System Settings · Event / Events)."
+1,System,events,venue_address,text,YES,,,,Venue address,"One row per homecoming. Each event keeps its own registrations, content and reports (Admin · System Settings · Event / Events)."
+1,System,events,map_url,text,YES,,,,Map link (optional),"One row per homecoming. Each event keeps its own registrations, content and reports (Admin · System Settings · Event / Events)."
+1,System,events,contact_email,text,YES,,,,Public contact email,"One row per homecoming. Each event keeps its own registrations, content and reports (Admin · System Settings · Event / Events)."
+1,System,events,office_hours,text,YES,,,,Alumni office hours,"One row per homecoming. Each event keeps its own registrations, content and reports (Admin · System Settings · Event / Events)."
+1,System,events,office_phone,text,YES,,,,Office phone (optional),"One row per homecoming. Each event keeps its own registrations, content and reports (Admin · System Settings · Event / Events)."
+1,System,events,logo_url,text,YES,,,,Seal / logo (Supabase Storage path or URL),"One row per homecoming. Each event keeps its own registrations, content and reports (Admin · System Settings · Event / Events)."
+1,System,events,copyright_line,text,YES,,,,Footer copyright line,"One row per homecoming. Each event keeps its own registrations, content and reports (Admin · System Settings · Event / Events)."
+1,System,events,status,text,NO,'draft',,,draft | current | archived,"One row per homecoming. Each event keeps its own registrations, content and reports (Admin · System Settings · Event / Events)."
+1,System,events,registration_open,boolean,NO,false,,,Registration is open to the public,"One row per homecoming. Each event keeps its own registrations, content and reports (Admin · System Settings · Event / Events)."
+1,System,events,payment_deadline,date,YES,,,,Last day to submit payment proof,"One row per homecoming. Each event keeps its own registrations, content and reports (Admin · System Settings · Event / Events)."
+1,System,events,homepage_state,text,NO,'pre_event',,,Which homepage variant is live: pre_event | event_day | post_event,"One row per homecoming. Each event keeps its own registrations, content and reports (Admin · System Settings · Event / Events)."
+1,System,events,created_at,timestamptz,NO,now(),,,Row created,"One row per homecoming. Each event keeps its own registrations, content and reports (Admin · System Settings · Event / Events)."
+1,System,events,updated_at,timestamptz,NO,now(),,,Row last updated (auto by trigger),"One row per homecoming. Each event keeps its own registrations, content and reports (Admin · System Settings · Event / Events)."
+2,System,roles,id,uuid,NO,gen_random_uuid(),PK,,Primary key,Admin roles (Admin · System Settings · Roles).
+2,System,roles,name,text,NO,,UNIQUE,,Role name,Admin roles (Admin · System Settings · Roles).
+2,System,roles,description,text,YES,,,,What the role is for,Admin roles (Admin · System Settings · Roles).
+2,System,roles,created_at,timestamptz,NO,now(),,,Row created,Admin roles (Admin · System Settings · Roles).
+3,System,role_permissions,id,uuid,NO,gen_random_uuid(),PK,,Primary key,Role × module access matrix: none / view / edit.
+3,System,role_permissions,role_id,uuid,NO,,FK,roles(id),Role,Role × module access matrix: none / view / edit.
+3,System,role_permissions,module,text,NO,,,,dashboard | registrants | payments | checkin | raffle | content | reports | exports | system,Role × module access matrix: none / view / edit.
+3,System,role_permissions,access,text,NO,'none',,,none | view | edit,Role × module access matrix: none / view / edit.
+4,System,staff_users,id,uuid,NO,gen_random_uuid(),PK,,Primary key,Admin team members (Admin · System Settings · Team). Sign-in is by email link through Supabase Auth; auth_user_id links the profile once the person signs in.
+4,System,staff_users,auth_user_id,uuid,YES,,FK UNIQUE,auth.users(id),Supabase Auth user (filled after first sign-in),Admin team members (Admin · System Settings · Team). Sign-in is by email link through Supabase Auth; auth_user_id links the profile once the person signs in.
+4,System,staff_users,full_name,text,NO,,,,Display name,Admin team members (Admin · System Settings · Team). Sign-in is by email link through Supabase Auth; auth_user_id links the profile once the person signs in.
+4,System,staff_users,email,text,NO,,UNIQUE,,Sign-in email,Admin team members (Admin · System Settings · Team). Sign-in is by email link through Supabase Auth; auth_user_id links the profile once the person signs in.
+4,System,staff_users,role_id,uuid,NO,,FK,roles(id),Role,Admin team members (Admin · System Settings · Team). Sign-in is by email link through Supabase Auth; auth_user_id links the profile once the person signs in.
+4,System,staff_users,status,text,NO,'invited',,,invited | active | disabled,Admin team members (Admin · System Settings · Team). Sign-in is by email link through Supabase Auth; auth_user_id links the profile once the person signs in.
+4,System,staff_users,last_active_at,timestamptz,YES,,,,Last activity,Admin team members (Admin · System Settings · Team). Sign-in is by email link through Supabase Auth; auth_user_id links the profile once the person signs in.
+4,System,staff_users,created_at,timestamptz,NO,now(),,,Row created,Admin team members (Admin · System Settings · Team). Sign-in is by email link through Supabase Auth; auth_user_id links the profile once the person signs in.
+5,CMS,homepage_settings,event_id,uuid,NO,,PK FK,events(id),Event (also the primary key),Homepage hero text and publish state (Admin · CMS · Homepage). One row per event.
+5,CMS,homepage_settings,theme_title,text,YES,,,,Hero title in handwritten style (~12 characters),Homepage hero text and publish state (Admin · CMS · Homepage). One row per event.
+5,CMS,homepage_settings,line_above_title,text,YES,,,,Small line above the title,Homepage hero text and publish state (Admin · CMS · Homepage). One row per event.
+5,CMS,homepage_settings,slogan,text,YES,,,,Hero slogan,Homepage hero text and publish state (Admin · CMS · Homepage). One row per event.
+5,CMS,homepage_settings,highlights_intro,text,YES,,,,Intro line above “The night” highlights,Homepage hero text and publish state (Admin · CMS · Homepage). One row per event.
+5,CMS,homepage_settings,status,text,NO,'draft',,,draft | published,Homepage hero text and publish state (Admin · CMS · Homepage). One row per event.
+5,CMS,homepage_settings,published_at,timestamptz,YES,,,,Last published,Homepage hero text and publish state (Admin · CMS · Homepage). One row per event.
+5,CMS,homepage_settings,published_by,uuid,YES,,FK,staff_users(id),Who last published,Homepage hero text and publish state (Admin · CMS · Homepage). One row per event.
+5,CMS,homepage_settings,updated_at,timestamptz,NO,now(),,,Row last updated (auto by trigger),Homepage hero text and publish state (Admin · CMS · Homepage). One row per event.
+6,CMS,homepage_sections,id,uuid,NO,gen_random_uuid(),PK,,Primary key,Which homepage sections show and in what order.
+6,CMS,homepage_sections,event_id,uuid,NO,,FK,events(id),Event this row belongs to,Which homepage sections show and in what order.
+6,CMS,homepage_sections,section_key,text,NO,,,,countdown_stats | top_batches | program | highlights | latest_news | sponsors | closing_banner,Which homepage sections show and in what order.
+6,CMS,homepage_sections,label,text,NO,,,,Label in the admin,Which homepage sections show and in what order.
+6,CMS,homepage_sections,source_note,text,YES,,,,Where the content comes from,Which homepage sections show and in what order.
+6,CMS,homepage_sections,is_visible,boolean,NO,true,,,Shown on the homepage,Which homepage sections show and in what order.
+6,CMS,homepage_sections,sort_order,integer,NO,0,,,Display order,Which homepage sections show and in what order.
+7,CMS,homepage_highlights,id,uuid,NO,gen_random_uuid(),PK,,Primary key,“The night” highlight tiles (max 8 per event).
+7,CMS,homepage_highlights,event_id,uuid,NO,,FK,events(id),Event this row belongs to,“The night” highlight tiles (max 8 per event).
+7,CMS,homepage_highlights,label,text,NO,,,,Highlight text,“The night” highlight tiles (max 8 per event).
+7,CMS,homepage_highlights,icon,text,NO,,,,Icon key,“The night” highlight tiles (max 8 per event).
+7,CMS,homepage_highlights,sort_order,integer,NO,0,,,Display order,“The night” highlight tiles (max 8 per event).
+8,CMS,announcement_categories,id,uuid,NO,gen_random_uuid(),PK,,Primary key,Announcement categories used for the public filter.
+8,CMS,announcement_categories,name,text,NO,,UNIQUE,,Category name,Announcement categories used for the public filter.
+8,CMS,announcement_categories,slug,text,NO,,UNIQUE,,URL-safe key,Announcement categories used for the public filter.
+8,CMS,announcement_categories,sort_order,integer,NO,0,,,Display order,Announcement categories used for the public filter.
+9,CMS,announcements,id,uuid,NO,gen_random_uuid(),PK,,Primary key,News posts (Admin · CMS · Announcements and Announcement editor). Body is Markdown.
+9,CMS,announcements,event_id,uuid,NO,,FK,events(id),Event this row belongs to,News posts (Admin · CMS · Announcements and Announcement editor). Body is Markdown.
+9,CMS,announcements,category_id,uuid,YES,,FK,announcement_categories(id),Category,News posts (Admin · CMS · Announcements and Announcement editor). Body is Markdown.
+9,CMS,announcements,title,text,NO,,,,Title,News posts (Admin · CMS · Announcements and Announcement editor). Body is Markdown.
+9,CMS,announcements,slug,text,NO,,,,URL slug (unique per event),News posts (Admin · CMS · Announcements and Announcement editor). Body is Markdown.
+9,CMS,announcements,summary,text,YES,,,,Short summary for cards and the homepage,News posts (Admin · CMS · Announcements and Announcement editor). Body is Markdown.
+9,CMS,announcements,body,text,YES,,,,Article body (Markdown),News posts (Admin · CMS · Announcements and Announcement editor). Body is Markdown.
+9,CMS,announcements,cover_image_url,text,YES,,,,"Cover image (Storage path), JPG/PNG at least 1600×900",News posts (Admin · CMS · Announcements and Announcement editor). Body is Markdown.
+9,CMS,announcements,status,text,NO,'draft',,,draft | scheduled | published | archived,News posts (Admin · CMS · Announcements and Announcement editor). Body is Markdown.
+9,CMS,announcements,publish_at,timestamptz,YES,,,,Publish date/time (future = scheduled),News posts (Admin · CMS · Announcements and Announcement editor). Body is Markdown.
+9,CMS,announcements,author_id,uuid,YES,,FK,staff_users(id),Author,News posts (Admin · CMS · Announcements and Announcement editor). Body is Markdown.
+9,CMS,announcements,created_at,timestamptz,NO,now(),,,Row created,News posts (Admin · CMS · Announcements and Announcement editor). Body is Markdown.
+9,CMS,announcements,updated_at,timestamptz,NO,now(),,,Row last updated (auto by trigger),News posts (Admin · CMS · Announcements and Announcement editor). Body is Markdown.
+10,CMS,program_items,id,uuid,NO,gen_random_uuid(),PK,,Primary key,Event-day program timeline (Admin · CMS · Program). Staff set live status on event day; the public Program page updates live.
+10,CMS,program_items,event_id,uuid,NO,,FK,events(id),Event this row belongs to,Event-day program timeline (Admin · CMS · Program). Staff set live status on event day; the public Program page updates live.
+10,CMS,program_items,start_time,time,NO,,,,Start time,Event-day program timeline (Admin · CMS · Program). Staff set live status on event day; the public Program page updates live.
+10,CMS,program_items,end_time,time,YES,,,,End time (optional),Event-day program timeline (Admin · CMS · Program). Staff set live status on event day; the public Program page updates live.
+10,CMS,program_items,title,text,NO,,,,Item,Event-day program timeline (Admin · CMS · Program). Staff set live status on event day; the public Program page updates live.
+10,CMS,program_items,location,text,YES,,,,Where,Event-day program timeline (Admin · CMS · Program). Staff set live status on event day; the public Program page updates live.
+10,CMS,program_items,speaker,text,YES,,,,Speaker / host,Event-day program timeline (Admin · CMS · Program). Staff set live status on event day; the public Program page updates live.
+10,CMS,program_items,description,text,YES,,,,Details (optional),Event-day program timeline (Admin · CMS · Program). Staff set live status on event day; the public Program page updates live.
+10,CMS,program_items,status,text,NO,'upcoming',,,upcoming | happening_now | completed | cancelled,Event-day program timeline (Admin · CMS · Program). Staff set live status on event day; the public Program page updates live.
+10,CMS,program_items,sort_order,integer,NO,0,,,Display order,Event-day program timeline (Admin · CMS · Program). Staff set live status on event day; the public Program page updates live.
+10,CMS,program_items,updated_at,timestamptz,NO,now(),,,Row last updated (auto by trigger),Event-day program timeline (Admin · CMS · Program). Staff set live status on event day; the public Program page updates live.
+11,CMS,sponsor_tiers,id,uuid,NO,gen_random_uuid(),PK,,Primary key,Sponsor tiers.
+11,CMS,sponsor_tiers,event_id,uuid,NO,,FK,events(id),Event this row belongs to,Sponsor tiers.
+11,CMS,sponsor_tiers,name,text,NO,,,,Tier name,Sponsor tiers.
+11,CMS,sponsor_tiers,sort_order,integer,NO,0,,,Display order (1 = top tier),Sponsor tiers.
+12,CMS,sponsors,id,uuid,NO,gen_random_uuid(),PK,,Primary key,Sponsors with logo and links (Admin · CMS · Sponsors).
+12,CMS,sponsors,event_id,uuid,NO,,FK,events(id),Event this row belongs to,Sponsors with logo and links (Admin · CMS · Sponsors).
+12,CMS,sponsors,tier_id,uuid,NO,,FK,sponsor_tiers(id),Tier,Sponsors with logo and links (Admin · CMS · Sponsors).
+12,CMS,sponsors,name,text,NO,,,,Sponsor name,Sponsors with logo and links (Admin · CMS · Sponsors).
+12,CMS,sponsors,description,text,YES,,,,One-line description,Sponsors with logo and links (Admin · CMS · Sponsors).
+12,CMS,sponsors,logo_url,text,YES,,,,Logo (Storage path),Sponsors with logo and links (Admin · CMS · Sponsors).
+12,CMS,sponsors,website_url,text,YES,,,,Website link,Sponsors with logo and links (Admin · CMS · Sponsors).
+12,CMS,sponsors,facebook_url,text,YES,,,,Facebook link,Sponsors with logo and links (Admin · CMS · Sponsors).
+12,CMS,sponsors,is_visible,boolean,NO,true,,,Shown on the public site,Sponsors with logo and links (Admin · CMS · Sponsors).
+12,CMS,sponsors,sort_order,integer,NO,0,,,Order within tier,Sponsors with logo and links (Admin · CMS · Sponsors).
+13,CMS,faq_topics,id,uuid,NO,gen_random_uuid(),PK,,Primary key,FAQ topics used for the public topic filter.
+13,CMS,faq_topics,event_id,uuid,NO,,FK,events(id),Event this row belongs to,FAQ topics used for the public topic filter.
+13,CMS,faq_topics,name,text,NO,,,,Topic name,FAQ topics used for the public topic filter.
+13,CMS,faq_topics,sort_order,integer,NO,0,,,Display order,FAQ topics used for the public topic filter.
+14,CMS,faqs,id,uuid,NO,gen_random_uuid(),PK,,Primary key,Questions and answers (Admin · CMS · FAQs).
+14,CMS,faqs,event_id,uuid,NO,,FK,events(id),Event this row belongs to,Questions and answers (Admin · CMS · FAQs).
+14,CMS,faqs,topic_id,uuid,NO,,FK,faq_topics(id),Topic,Questions and answers (Admin · CMS · FAQs).
+14,CMS,faqs,question,text,NO,,,,Question,Questions and answers (Admin · CMS · FAQs).
+14,CMS,faqs,answer,text,NO,,,,Answer (Markdown allowed),Questions and answers (Admin · CMS · FAQs).
+14,CMS,faqs,is_published,boolean,NO,true,,,Shown on the public FAQs page,Questions and answers (Admin · CMS · FAQs).
+14,CMS,faqs,sort_order,integer,NO,0,,,Order within topic,Questions and answers (Admin · CMS · FAQs).
+15,CMS,gallery_albums,id,uuid,NO,gen_random_uuid(),PK,,Primary key,"Photo albums, shown after the event (Admin · CMS · Gallery)."
+15,CMS,gallery_albums,event_id,uuid,NO,,FK,events(id),Event this row belongs to,"Photo albums, shown after the event (Admin · CMS · Gallery)."
+15,CMS,gallery_albums,title,text,NO,,,,Album name,"Photo albums, shown after the event (Admin · CMS · Gallery)."
+15,CMS,gallery_albums,is_published,boolean,NO,false,,,Shown on the public site,"Photo albums, shown after the event (Admin · CMS · Gallery)."
+15,CMS,gallery_albums,sort_order,integer,NO,0,,,Display order,"Photo albums, shown after the event (Admin · CMS · Gallery)."
+15,CMS,gallery_albums,created_at,timestamptz,NO,now(),,,Row created,"Photo albums, shown after the event (Admin · CMS · Gallery)."
+16,CMS,gallery_photos,id,uuid,NO,gen_random_uuid(),PK,,Primary key,Photos in an album. Files live in Supabase Storage; image_path is the object path.
+16,CMS,gallery_photos,album_id,uuid,NO,,FK,gallery_albums(id),Album,Photos in an album. Files live in Supabase Storage; image_path is the object path.
+16,CMS,gallery_photos,image_path,text,NO,,,,Storage object path (bucket: gallery),Photos in an album. Files live in Supabase Storage; image_path is the object path.
+16,CMS,gallery_photos,caption,text,YES,,,,Caption,Photos in an album. Files live in Supabase Storage; image_path is the object path.
+16,CMS,gallery_photos,sort_order,integer,NO,0,,,Order in album,Photos in an album. Files live in Supabase Storage; image_path is the object path.
+16,CMS,gallery_photos,uploaded_by,uuid,YES,,FK,staff_users(id),Uploader,Photos in an album. Files live in Supabase Storage; image_path is the object path.
+16,CMS,gallery_photos,created_at,timestamptz,NO,now(),,,Row created,Photos in an album. Files live in Supabase Storage; image_path is the object path.
+17,Registration,batches,id,uuid,NO,gen_random_uuid(),PK,,Primary key,Graduating batches (Admin · Registrants · Batches). Seed has only the batches seen in the design; add the rest of the 71 active batches.
+17,Registration,batches,year,integer,NO,,UNIQUE,,Graduation year,Graduating batches (Admin · Registrants · Batches). Seed has only the batches seen in the design; add the rest of the 71 active batches.
+17,Registration,batches,label,text,NO,,,,"Display label, e.g. Batch 2002",Graduating batches (Admin · Registrants · Batches). Seed has only the batches seen in the design; add the rest of the 71 active batches.
+17,Registration,batches,is_active,boolean,NO,true,,,Listed on the public batch page,Graduating batches (Admin · Registrants · Batches). Seed has only the batches seen in the design; add the rest of the 71 active batches.
+18,Registration,registration_types,id,uuid,NO,gen_random_uuid(),PK,,Primary key,Ticket types and pricing (Register · Step 3 “How are you coming?”).
+18,Registration,registration_types,event_id,uuid,NO,,FK,events(id),Event this row belongs to,Ticket types and pricing (Register · Step 3 “How are you coming?”).
+18,Registration,registration_types,name,text,NO,,,,Type name,Ticket types and pricing (Register · Step 3 “How are you coming?”).
+18,Registration,registration_types,description,text,YES,,,,Short helper text,Ticket types and pricing (Register · Step 3 “How are you coming?”).
+18,Registration,registration_types,base_fee,"numeric(10,2)",NO,0,,,Fee for the alumnus (PHP),Ticket types and pricing (Register · Step 3 “How are you coming?”).
+18,Registration,registration_types,max_guests,integer,NO,0,,,Maximum guests allowed,Ticket types and pricing (Register · Step 3 “How are you coming?”).
+18,Registration,registration_types,guest_fee,"numeric(10,2)",NO,0,,,Fee per guest (PHP),Ticket types and pricing (Register · Step 3 “How are you coming?”).
+18,Registration,registration_types,is_available,boolean,NO,true,,,Selectable on the registration form,Ticket types and pricing (Register · Step 3 “How are you coming?”).
+18,Registration,registration_types,sort_order,integer,NO,0,,,Display order,Ticket types and pricing (Register · Step 3 “How are you coming?”).
+19,Registration,registrants,id,uuid,NO,gen_random_uuid(),PK,,Primary key,"One alumnus registration for an event (Register steps 1–6, Admin · Registrants). payment_status is a summary column; the payment submissions table belongs to the Payments module and is not part of this package."
+19,Registration,registrants,event_id,uuid,NO,,FK,events(id),Event this row belongs to,"One alumnus registration for an event (Register steps 1–6, Admin · Registrants). payment_status is a summary column; the payment submissions table belongs to the Payments module and is not part of this package."
+19,Registration,registrants,registration_no,text,NO,,UNIQUE,,"Public number, e.g. SPCT-AH-2027-000482","One alumnus registration for an event (Register steps 1–6, Admin · Registrants). payment_status is a summary column; the payment submissions table belongs to the Payments module and is not part of this package."
+19,Registration,registrants,qr_token,text,NO,,UNIQUE,,Secret value encoded in the QR pass,"One alumnus registration for an event (Register steps 1–6, Admin · Registrants). payment_status is a summary column; the payment submissions table belongs to the Payments module and is not part of this package."
+19,Registration,registrants,batch_id,uuid,NO,,FK,batches(id),Graduating batch,"One alumnus registration for an event (Register steps 1–6, Admin · Registrants). payment_status is a summary column; the payment submissions table belongs to the Payments module and is not part of this package."
+19,Registration,registrants,registration_type_id,uuid,NO,,FK,registration_types(id),Ticket type,"One alumnus registration for an event (Register steps 1–6, Admin · Registrants). payment_status is a summary column; the payment submissions table belongs to the Payments module and is not part of this package."
+19,Registration,registrants,first_name,text,NO,,,,First name,"One alumnus registration for an event (Register steps 1–6, Admin · Registrants). payment_status is a summary column; the payment submissions table belongs to the Payments module and is not part of this package."
+19,Registration,registrants,middle_name,text,YES,,,,Middle name,"One alumnus registration for an event (Register steps 1–6, Admin · Registrants). payment_status is a summary column; the payment submissions table belongs to the Payments module and is not part of this package."
+19,Registration,registrants,last_name,text,NO,,,,Last name,"One alumnus registration for an event (Register steps 1–6, Admin · Registrants). payment_status is a summary column; the payment submissions table belongs to the Payments module and is not part of this package."
+19,Registration,registrants,nickname,text,YES,,,,Nickname in school,"One alumnus registration for an event (Register steps 1–6, Admin · Registrants). payment_status is a summary column; the payment submissions table belongs to the Payments module and is not part of this package."
+19,Registration,registrants,email,text,NO,,,,Email (used for the sign-in link; never shown at check-in),"One alumnus registration for an event (Register steps 1–6, Admin · Registrants). payment_status is a summary column; the payment submissions table belongs to the Payments module and is not part of this package."
+19,Registration,registrants,mobile,text,YES,,,,"Mobile number in E.164, e.g. +639171234567","One alumnus registration for an event (Register steps 1–6, Admin · Registrants). payment_status is a summary column; the payment submissions table belongs to the Payments module and is not part of this package."
+19,Registration,registrants,city,text,YES,,,,City where they live,"One alumnus registration for an event (Register steps 1–6, Admin · Registrants). payment_status is a summary column; the payment submissions table belongs to the Payments module and is not part of this package."
+19,Registration,registrants,country,text,YES,,,,Country,"One alumnus registration for an event (Register steps 1–6, Admin · Registrants). payment_status is a summary column; the payment submissions table belongs to the Payments module and is not part of this package."
+19,Registration,registrants,photo_url,text,YES,,,,Optional photo (Storage path),"One alumnus registration for an event (Register steps 1–6, Admin · Registrants). payment_status is a summary column; the payment submissions table belongs to the Payments module and is not part of this package."
+19,Registration,registrants,department,text,YES,,,,elementary | high_school | senior_high | college,"One alumnus registration for an event (Register steps 1–6, Admin · Registrants). payment_status is a summary column; the payment submissions table belongs to the Payments module and is not part of this package."
+19,Registration,registrants,program_course,text,YES,,,,"Program or course, e.g. BS Accountancy","One alumnus registration for an event (Register steps 1–6, Admin · Registrants). payment_status is a summary column; the payment submissions table belongs to the Payments module and is not part of this package."
+19,Registration,registrants,student_no,text,YES,,,,Student number (optional),"One alumnus registration for an event (Register steps 1–6, Admin · Registrants). payment_status is a summary column; the payment submissions table belongs to the Payments module and is not part of this package."
+19,Registration,registrants,section,text,YES,,,,Section,"One alumnus registration for an event (Register steps 1–6, Admin · Registrants). payment_status is a summary column; the payment submissions table belongs to the Payments module and is not part of this package."
+19,Registration,registrants,show_name_on_batch,boolean,NO,false,,,Opt-in: show name on the public batch page,"One alumnus registration for an event (Register steps 1–6, Admin · Registrants). payment_status is a summary column; the payment submissions table belongs to the Payments module and is not part of this package."
+19,Registration,registrants,accessibility_needs,text,YES,,,,Accessibility needs,"One alumnus registration for an event (Register steps 1–6, Admin · Registrants). payment_status is a summary column; the payment submissions table belongs to the Payments module and is not part of this package."
+19,Registration,registrants,special_instructions,text,YES,,,,Special instructions,"One alumnus registration for an event (Register steps 1–6, Admin · Registrants). payment_status is a summary column; the payment submissions table belongs to the Payments module and is not part of this package."
+19,Registration,registrants,total_amount,"numeric(10,2)",NO,0,,,Total due (PHP) = base_fee + guests × guest_fee,"One alumnus registration for an event (Register steps 1–6, Admin · Registrants). payment_status is a summary column; the payment submissions table belongs to the Payments module and is not part of this package."
+19,Registration,registrants,registration_status,text,NO,'pending',,,pending | confirmed | cancelled,"One alumnus registration for an event (Register steps 1–6, Admin · Registrants). payment_status is a summary column; the payment submissions table belongs to the Payments module and is not part of this package."
+19,Registration,registrants,payment_status,text,NO,'unpaid',,,unpaid | cash_pending | waived | pending_verification | verified | rejected | refund_pending | refunded · kept in step with the latest row in payments by a trigger,"One alumnus registration for an event (Register steps 1–6, Admin · Registrants). payment_status is a summary column; the payment submissions table belongs to the Payments module and is not part of this package."
+19,Registration,registrants,raffle_eligible,boolean,NO,true,,,Can join the raffle,"One alumnus registration for an event (Register steps 1–6, Admin · Registrants). payment_status is a summary column; the payment submissions table belongs to the Payments module and is not part of this package."
+19,Registration,registrants,consented_at,timestamptz,YES,,,,Privacy / terms consent time (Step 6),"One alumnus registration for an event (Register steps 1–6, Admin · Registrants). payment_status is a summary column; the payment submissions table belongs to the Payments module and is not part of this package."
+19,Registration,registrants,created_at,timestamptz,NO,now(),,,Row created,"One alumnus registration for an event (Register steps 1–6, Admin · Registrants). payment_status is a summary column; the payment submissions table belongs to the Payments module and is not part of this package."
+19,Registration,registrants,updated_at,timestamptz,NO,now(),,,Row last updated (auto by trigger),"One alumnus registration for an event (Register steps 1–6, Admin · Registrants). payment_status is a summary column; the payment submissions table belongs to the Payments module and is not part of this package."
+20,Registration,guests,id,uuid,NO,gen_random_uuid(),PK,,Primary key,"Guests registered under an alumnus (Register · Step 4, Admin · Registrants · Guests)."
+20,Registration,guests,registrant_id,uuid,NO,,FK,registrants(id),Alumnus who registered the guest,"Guests registered under an alumnus (Register · Step 4, Admin · Registrants · Guests)."
+20,Registration,guests,full_name,text,NO,,,,Guest name,"Guests registered under an alumnus (Register · Step 4, Admin · Registrants · Guests)."
+20,Registration,guests,relationship,text,NO,,,,spouse_partner | child | sibling | parent | friend | other,"Guests registered under an alumnus (Register · Step 4, Admin · Registrants · Guests)."
+20,Registration,guests,meal,text,NO,'regular',,,regular | vegetarian | no_pork,"Guests registered under an alumnus (Register · Step 4, Admin · Registrants · Guests)."
+20,Registration,guests,mobile,text,YES,,,,Mobile (optional),"Guests registered under an alumnus (Register · Step 4, Admin · Registrants · Guests)."
+20,Registration,guests,raffle_eligible,boolean,NO,true,,,Can join the raffle,"Guests registered under an alumnus (Register · Step 4, Admin · Registrants · Guests)."
+20,Registration,guests,created_at,timestamptz,NO,now(),,,Row created,"Guests registered under an alumnus (Register · Step 4, Admin · Registrants · Guests)."
+21,Registration,registrant_notes,id,uuid,NO,gen_random_uuid(),PK,,Primary key,"Internal notes on a registrant, visible to admins only."
+21,Registration,registrant_notes,registrant_id,uuid,NO,,FK,registrants(id),Registrant,"Internal notes on a registrant, visible to admins only."
+21,Registration,registrant_notes,staff_user_id,uuid,YES,,FK,staff_users(id),Author,"Internal notes on a registrant, visible to admins only."
+21,Registration,registrant_notes,note,text,NO,,,,Note text,"Internal notes on a registrant, visible to admins only."
+21,Registration,registrant_notes,created_at,timestamptz,NO,now(),,,Row created,"Internal notes on a registrant, visible to admins only."
+22,Attendance,checkin_gates,id,uuid,NO,gen_random_uuid(),PK,,Primary key,Entry points where check-in happens.
+22,Attendance,checkin_gates,event_id,uuid,NO,,FK,events(id),Event this row belongs to,Entry points where check-in happens.
+22,Attendance,checkin_gates,name,text,NO,,,,Gate name,Entry points where check-in happens.
+22,Attendance,checkin_gates,sort_order,integer,NO,0,,,Display order,Entry points where check-in happens.
+23,Attendance,checkin_devices,id,uuid,NO,gen_random_uuid(),PK,,Primary key,Tablets running the check-in app (Admin · Check-In Station · Live monitor). The app can work offline and sync later.
+23,Attendance,checkin_devices,event_id,uuid,NO,,FK,events(id),Event this row belongs to,Tablets running the check-in app (Admin · Check-In Station · Live monitor). The app can work offline and sync later.
+23,Attendance,checkin_devices,gate_id,uuid,YES,,FK,checkin_gates(id),Gate the device is at,Tablets running the check-in app (Admin · Check-In Station · Live monitor). The app can work offline and sync later.
+23,Attendance,checkin_devices,name,text,NO,,,,Device name,Tablets running the check-in app (Admin · Check-In Station · Live monitor). The app can work offline and sync later.
+23,Attendance,checkin_devices,assigned_staff_id,uuid,YES,,FK,staff_users(id),Staff using it,Tablets running the check-in app (Admin · Check-In Station · Live monitor). The app can work offline and sync later.
+23,Attendance,checkin_devices,status,text,NO,'offline',,,online | offline | retired,Tablets running the check-in app (Admin · Check-In Station · Live monitor). The app can work offline and sync later.
+23,Attendance,checkin_devices,unsynced_count,integer,NO,0,,,Check-ins waiting to sync (reported by the device),Tablets running the check-in app (Admin · Check-In Station · Live monitor). The app can work offline and sync later.
+23,Attendance,checkin_devices,last_seen_at,timestamptz,YES,,,,Last heartbeat,Tablets running the check-in app (Admin · Check-In Station · Live monitor). The app can work offline and sync later.
+24,Attendance,check_ins,id,uuid,NO,gen_random_uuid(),PK,,Primary key,"Attendance log: one row per person admitted (the alumnus, or one of their guests). guest_id is empty for the alumnus. Feeds the Live monitor, Attendance list and Attendance report."
+24,Attendance,check_ins,event_id,uuid,NO,,FK,events(id),Event this row belongs to,"Attendance log: one row per person admitted (the alumnus, or one of their guests). guest_id is empty for the alumnus. Feeds the Live monitor, Attendance list and Attendance report."
+24,Attendance,check_ins,registrant_id,uuid,NO,,FK,registrants(id),Registration being admitted,"Attendance log: one row per person admitted (the alumnus, or one of their guests). guest_id is empty for the alumnus. Feeds the Live monitor, Attendance list and Attendance report."
+24,Attendance,check_ins,guest_id,uuid,YES,,FK,guests(id),Guest admitted (empty = the alumnus),"Attendance log: one row per person admitted (the alumnus, or one of their guests). guest_id is empty for the alumnus. Feeds the Live monitor, Attendance list and Attendance report."
+24,Attendance,check_ins,attendee_type,text,NO,,,,alumni | guest,"Attendance log: one row per person admitted (the alumnus, or one of their guests). guest_id is empty for the alumnus. Feeds the Live monitor, Attendance list and Attendance report."
+24,Attendance,check_ins,checked_in_at,timestamptz,NO,now(),,,Time admitted (device time),"Attendance log: one row per person admitted (the alumnus, or one of their guests). guest_id is empty for the alumnus. Feeds the Live monitor, Attendance list and Attendance report."
+24,Attendance,check_ins,gate_id,uuid,YES,,FK,checkin_gates(id),Gate,"Attendance log: one row per person admitted (the alumnus, or one of their guests). guest_id is empty for the alumnus. Feeds the Live monitor, Attendance list and Attendance report."
+24,Attendance,check_ins,device_id,uuid,YES,,FK,checkin_devices(id),Device used,"Attendance log: one row per person admitted (the alumnus, or one of their guests). guest_id is empty for the alumnus. Feeds the Live monitor, Attendance list and Attendance report."
+24,Attendance,check_ins,staff_user_id,uuid,YES,,FK,staff_users(id),Staff who checked them in,"Attendance log: one row per person admitted (the alumnus, or one of their guests). guest_id is empty for the alumnus. Feeds the Live monitor, Attendance list and Attendance report."
+24,Attendance,check_ins,method,text,NO,'qr_scan',,,qr_scan | manual_search | override,"Attendance log: one row per person admitted (the alumnus, or one of their guests). guest_id is empty for the alumnus. Feeds the Live monitor, Attendance list and Attendance report."
+24,Attendance,check_ins,override_reason,text,YES,,,,Required for override / manual check-ins,"Attendance log: one row per person admitted (the alumnus, or one of their guests). guest_id is empty for the alumnus. Feeds the Live monitor, Attendance list and Attendance report."
+24,Attendance,check_ins,client_uuid,uuid,YES,,UNIQUE,,"ID made on the device, so an offline check-in that syncs twice is stored once","Attendance log: one row per person admitted (the alumnus, or one of their guests). guest_id is empty for the alumnus. Feeds the Live monitor, Attendance list and Attendance report."
+24,Attendance,check_ins,synced_at,timestamptz,NO,now(),,,When the server received it,"Attendance log: one row per person admitted (the alumnus, or one of their guests). guest_id is empty for the alumnus. Feeds the Live monitor, Attendance list and Attendance report."
+25,Payments,registration_settings,event_id,uuid,NO,,PK FK,events(id),Event (also the primary key),Registration window and rules (Admin · System Settings · Registration). One row per event.
+25,Payments,registration_settings,opens_on,date,YES,,,,Registration opens,Registration window and rules (Admin · System Settings · Registration). One row per event.
+25,Payments,registration_settings,closes_on,date,YES,,,,Registration closes,Registration window and rules (Admin · System Settings · Registration). One row per event.
+25,Payments,registration_settings,capacity,integer,YES,,,,Maximum registrations,Registration window and rules (Admin · System Settings · Registration). One row per event.
+25,Payments,registration_settings,status,text,NO,'closed',,,open | paused | closed,Registration window and rules (Admin · System Settings · Registration). One row per event.
+25,Payments,registration_settings,flag_duplicates,boolean,NO,true,,,"Flag possible duplicates (same email, same mobile, or same name and batch)",Registration window and rules (Admin · System Settings · Registration). One row per event.
+25,Payments,registration_settings,allow_pay_later,boolean,NO,true,,,Registrants can submit payment later from My registration,Registration window and rules (Admin · System Settings · Registration). One row per event.
+25,Payments,registration_settings,require_proof,boolean,NO,true,,,Require proof of payment (cash is always exempt),Registration window and rules (Admin · System Settings · Registration). One row per event.
+25,Payments,registration_settings,updated_at,timestamptz,NO,now(),,,Row last updated (auto by trigger),Registration window and rules (Admin · System Settings · Registration). One row per event.
+26,Payments,payment_methods,id,uuid,NO,gen_random_uuid(),PK,,Primary key,Accepted payment methods shown on Register · Step 5 (Admin · System Settings · Registration).
+26,Payments,payment_methods,event_id,uuid,NO,,FK,events(id),Event this row belongs to,Accepted payment methods shown on Register · Step 5 (Admin · System Settings · Registration).
+26,Payments,payment_methods,name,text,NO,,,,Method name shown to registrants,Accepted payment methods shown on Register · Step 5 (Admin · System Settings · Registration).
+26,Payments,payment_methods,code,text,NO,,,,gcash | maya | bank_deposit | cash | other,Accepted payment methods shown on Register · Step 5 (Admin · System Settings · Registration).
+26,Payments,payment_methods,account_name,text,YES,,,,"Account name (or where to pay, for cash)",Accepted payment methods shown on Register · Step 5 (Admin · System Settings · Registration).
+26,Payments,payment_methods,account_number,text,YES,,,,Account number as shown publicly (masked) or office hours for cash,Accepted payment methods shown on Register · Step 5 (Admin · System Settings · Registration).
+26,Payments,payment_methods,instructions,text,YES,,,,Extra instructions,Accepted payment methods shown on Register · Step 5 (Admin · System Settings · Registration).
+26,Payments,payment_methods,requires_proof,boolean,NO,true,,,Registrant must upload a receipt,Accepted payment methods shown on Register · Step 5 (Admin · System Settings · Registration).
+26,Payments,payment_methods,is_active,boolean,NO,true,,,Offered on the form,Accepted payment methods shown on Register · Step 5 (Admin · System Settings · Registration).
+26,Payments,payment_methods,sort_order,integer,NO,0,,,Display order,Accepted payment methods shown on Register · Step 5 (Admin · System Settings · Registration).
+27,Payments,payments,id,uuid,NO,gen_random_uuid(),PK,,Primary key,"Payment submissions, one per attempt; a rejected payment stays in the history and the registrant submits a new one (Register · Step 5, Admin · Payments, My registration). The latest row sets registrants.payment_status."
+27,Payments,payments,event_id,uuid,NO,,FK,events(id),Event this row belongs to,"Payment submissions, one per attempt; a rejected payment stays in the history and the registrant submits a new one (Register · Step 5, Admin · Payments, My registration). The latest row sets registrants.payment_status."
+27,Payments,payments,registrant_id,uuid,NO,,FK,registrants(id),Registration being paid,"Payment submissions, one per attempt; a rejected payment stays in the history and the registrant submits a new one (Register · Step 5, Admin · Payments, My registration). The latest row sets registrants.payment_status."
+27,Payments,payments,payment_method_id,uuid,NO,,FK,payment_methods(id),Method used,"Payment submissions, one per attempt; a rejected payment stays in the history and the registrant submits a new one (Register · Step 5, Admin · Payments, My registration). The latest row sets registrants.payment_status."
+27,Payments,payments,amount_expected,"numeric(10,2)",NO,,,,Total due at the time of submission (PHP),"Payment submissions, one per attempt; a rejected payment stays in the history and the registrant submits a new one (Register · Step 5, Admin · Payments, My registration). The latest row sets registrants.payment_status."
+27,Payments,payments,amount_paid,"numeric(10,2)",NO,,,,Amount the registrant says they paid (PHP),"Payment submissions, one per attempt; a rejected payment stays in the history and the registrant submits a new one (Register · Step 5, Admin · Payments, My registration). The latest row sets registrants.payment_status."
+27,Payments,payments,reference_no,text,YES,,,,Transaction / reference number (none for cash),"Payment submissions, one per attempt; a rejected payment stays in the history and the registrant submits a new one (Register · Step 5, Admin · Payments, My registration). The latest row sets registrants.payment_status."
+27,Payments,payments,paid_on,date,YES,,,,Date paid,"Payment submissions, one per attempt; a rejected payment stays in the history and the registrant submits a new one (Register · Step 5, Admin · Payments, My registration). The latest row sets registrants.payment_status."
+27,Payments,payments,proof_path,text,YES,,,,"Receipt image (Storage path, private bucket payment-proofs)","Payment submissions, one per attempt; a rejected payment stays in the history and the registrant submits a new one (Register · Step 5, Admin · Payments, My registration). The latest row sets registrants.payment_status."
+27,Payments,payments,status,text,NO,'pending_verification',,,pending_verification | verified | rejected | refund_pending | refunded,"Payment submissions, one per attempt; a rejected payment stays in the history and the registrant submits a new one (Register · Step 5, Admin · Payments, My registration). The latest row sets registrants.payment_status."
+27,Payments,payments,submitted_at,timestamptz,NO,now(),,,When it was submitted,"Payment submissions, one per attempt; a rejected payment stays in the history and the registrant submits a new one (Register · Step 5, Admin · Payments, My registration). The latest row sets registrants.payment_status."
+27,Payments,payments,logged_by,uuid,YES,,FK,staff_users(id),Staff who logged it (cash at the office); empty = registrant submitted it,"Payment submissions, one per attempt; a rejected payment stays in the history and the registrant submits a new one (Register · Step 5, Admin · Payments, My registration). The latest row sets registrants.payment_status."
+27,Payments,payments,reviewed_by,uuid,YES,,FK,staff_users(id),Finance staff who verified or rejected,"Payment submissions, one per attempt; a rejected payment stays in the history and the registrant submits a new one (Register · Step 5, Admin · Payments, My registration). The latest row sets registrants.payment_status."
+27,Payments,payments,reviewed_at,timestamptz,YES,,,,When it was reviewed,"Payment submissions, one per attempt; a rejected payment stays in the history and the registrant submits a new one (Register · Step 5, Admin · Payments, My registration). The latest row sets registrants.payment_status."
+27,Payments,payments,rejection_reason,text,YES,,,,Reason emailed to the registrant (required when rejected),"Payment submissions, one per attempt; a rejected payment stays in the history and the registrant submits a new one (Register · Step 5, Admin · Payments, My registration). The latest row sets registrants.payment_status."
+27,Payments,payments,created_at,timestamptz,NO,now(),,,Row created,"Payment submissions, one per attempt; a rejected payment stays in the history and the registrant submits a new one (Register · Step 5, Admin · Payments, My registration). The latest row sets registrants.payment_status."
+27,Payments,payments,updated_at,timestamptz,NO,now(),,,Row last updated (auto by trigger),"Payment submissions, one per attempt; a rejected payment stays in the history and the registrant submits a new one (Register · Step 5, Admin · Payments, My registration). The latest row sets registrants.payment_status."
+28,Raffle,raffle_sessions,id,uuid,NO,gen_random_uuid(),PK,,Primary key,A draw session and its eligibility rules (Admin · Raffle Control · Draw session).
+28,Raffle,raffle_sessions,event_id,uuid,NO,,FK,events(id),Event this row belongs to,A draw session and its eligibility rules (Admin · Raffle Control · Draw session).
+28,Raffle,raffle_sessions,name,text,NO,,,,Session name,A draw session and its eligibility rules (Admin · Raffle Control · Draw session).
+28,Raffle,raffle_sessions,starts_at,timestamptz,YES,,,,Scheduled start,A draw session and its eligibility rules (Admin · Raffle Control · Draw session).
+28,Raffle,raffle_sessions,status,text,NO,'not_started',,,not_started | live | paused | ended,A draw session and its eligibility rules (Admin · Raffle Control · Draw session).
+28,Raffle,raffle_sessions,operator_id,uuid,YES,,FK,staff_users(id),Raffle operator,A draw session and its eligibility rules (Admin · Raffle Control · Draw session).
+28,Raffle,raffle_sessions,require_checked_in,boolean,NO,true,,,Rule: must be checked in,A draw session and its eligibility rules (Admin · Raffle Control · Draw session).
+28,Raffle,raffle_sessions,require_payment_verified,boolean,NO,true,,,Rule: payment verified,A draw session and its eligibility rules (Admin · Raffle Control · Draw session).
+28,Raffle,raffle_sessions,guests_eligible,boolean,NO,true,,,Rule: guests of eligible alumni join the pool,A draw session and its eligibility rules (Admin · Raffle Control · Draw session).
+28,Raffle,raffle_sessions,exclude_previous_winners,boolean,NO,true,,,Rule: one prize per person,A draw session and its eligibility rules (Admin · Raffle Control · Draw session).
+28,Raffle,raffle_sessions,display_status,text,NO,'disconnected',,,Projector display: connected | disconnected | idle_screen,A draw session and its eligibility rules (Admin · Raffle Control · Draw session).
+28,Raffle,raffle_sessions,created_at,timestamptz,NO,now(),,,Row created,A draw session and its eligibility rules (Admin · Raffle Control · Draw session).
+29,Raffle,raffle_prizes,id,uuid,NO,gen_random_uuid(),PK,,Primary key,"Prizes, drawn in draw_order (Admin · Raffle Control · Prizes). Drawn counts come from v_raffle_prize_progress."
+29,Raffle,raffle_prizes,event_id,uuid,NO,,FK,events(id),Event this row belongs to,"Prizes, drawn in draw_order (Admin · Raffle Control · Prizes). Drawn counts come from v_raffle_prize_progress."
+29,Raffle,raffle_prizes,draw_order,integer,NO,,,,Order prizes are drawn in,"Prizes, drawn in draw_order (Admin · Raffle Control · Prizes). Drawn counts come from v_raffle_prize_progress."
+29,Raffle,raffle_prizes,name,text,NO,,,,Prize,"Prizes, drawn in draw_order (Admin · Raffle Control · Prizes). Drawn counts come from v_raffle_prize_progress."
+29,Raffle,raffle_prizes,tier,text,NO,'minor',,,minor | major | grand,"Prizes, drawn in draw_order (Admin · Raffle Control · Prizes). Drawn counts come from v_raffle_prize_progress."
+29,Raffle,raffle_prizes,sponsor_id,uuid,YES,,FK,sponsors(id),Sponsor who donated it (optional),"Prizes, drawn in draw_order (Admin · Raffle Control · Prizes). Drawn counts come from v_raffle_prize_progress."
+29,Raffle,raffle_prizes,sponsor_label,text,YES,,,,"Sponsor text when not linked, e.g. Gold sponsor","Prizes, drawn in draw_order (Admin · Raffle Control · Prizes). Drawn counts come from v_raffle_prize_progress."
+29,Raffle,raffle_prizes,quantity,integer,NO,1,,,Units to give away,"Prizes, drawn in draw_order (Admin · Raffle Control · Prizes). Drawn counts come from v_raffle_prize_progress."
+29,Raffle,raffle_prizes,image_path,text,YES,,,,Prize photo for the projector (Storage path),"Prizes, drawn in draw_order (Admin · Raffle Control · Prizes). Drawn counts come from v_raffle_prize_progress."
+29,Raffle,raffle_prizes,created_at,timestamptz,NO,now(),,,Row created,"Prizes, drawn in draw_order (Admin · Raffle Control · Prizes). Drawn counts come from v_raffle_prize_progress."
+30,Raffle,raffle_draws,id,uuid,NO,gen_random_uuid(),PK,,Primary key,"Draw history, one row per pick (operator console, Reports · Raffle). A redraw keeps the old row marked redrawn and adds a new one that points back to it."
+30,Raffle,raffle_draws,session_id,uuid,NO,,FK,raffle_sessions(id),Draw session,"Draw history, one row per pick (operator console, Reports · Raffle). A redraw keeps the old row marked redrawn and adds a new one that points back to it."
+30,Raffle,raffle_draws,draw_no,integer,NO,,,,Draw number in the session,"Draw history, one row per pick (operator console, Reports · Raffle). A redraw keeps the old row marked redrawn and adds a new one that points back to it."
+30,Raffle,raffle_draws,prize_id,uuid,NO,,FK,raffle_prizes(id),Prize,"Draw history, one row per pick (operator console, Reports · Raffle). A redraw keeps the old row marked redrawn and adds a new one that points back to it."
+30,Raffle,raffle_draws,winner_registrant_id,uuid,NO,,FK,registrants(id),"Registration of the winner (the alumnus, or the alumnus whose guest won)","Draw history, one row per pick (operator console, Reports · Raffle). A redraw keeps the old row marked redrawn and adds a new one that points back to it."
+30,Raffle,raffle_draws,winner_guest_id,uuid,YES,,FK,guests(id),Guest who won (empty = the alumnus won),"Draw history, one row per pick (operator console, Reports · Raffle). A redraw keeps the old row marked redrawn and adds a new one that points back to it."
+30,Raffle,raffle_draws,pool_size,integer,NO,,,,Eligible participants at draw time,"Draw history, one row per pick (operator console, Reports · Raffle). A redraw keeps the old row marked redrawn and adds a new one that points back to it."
+30,Raffle,raffle_draws,drawn_at,timestamptz,NO,now(),,,Draw time,"Draw history, one row per pick (operator console, Reports · Raffle). A redraw keeps the old row marked redrawn and adds a new one that points back to it."
+30,Raffle,raffle_draws,operator_id,uuid,YES,,FK,staff_users(id),Operator who ran the draw,"Draw history, one row per pick (operator console, Reports · Raffle). A redraw keeps the old row marked redrawn and adds a new one that points back to it."
+30,Raffle,raffle_draws,status,text,NO,'awaiting',,,awaiting | confirmed | redrawn,"Draw history, one row per pick (operator console, Reports · Raffle). A redraw keeps the old row marked redrawn and adds a new one that points back to it."
+30,Raffle,raffle_draws,confirmed_at,timestamptz,YES,,,,When the winner was confirmed,"Draw history, one row per pick (operator console, Reports · Raffle). A redraw keeps the old row marked redrawn and adds a new one that points back to it."
+30,Raffle,raffle_draws,redraw_reason,text,YES,,,,Required when status = redrawn,"Draw history, one row per pick (operator console, Reports · Raffle). A redraw keeps the old row marked redrawn and adds a new one that points back to it."
+30,Raffle,raffle_draws,replaces_draw_id,uuid,YES,,FK,raffle_draws(id),The redrawn draw this one replaces,"Draw history, one row per pick (operator console, Reports · Raffle). A redraw keeps the old row marked redrawn and adds a new one that points back to it."
+31,System,audit_logs,id,uuid,NO,gen_random_uuid(),PK,,Primary key,Read-only record of admin actions (Admin · System Settings · Audit log). Insert-only.
+31,System,audit_logs,event_id,uuid,YES,,FK,events(id),Event,Read-only record of admin actions (Admin · System Settings · Audit log). Insert-only.
+31,System,audit_logs,staff_user_id,uuid,YES,,FK,staff_users(id),Who did it,Read-only record of admin actions (Admin · System Settings · Audit log). Insert-only.
+31,System,audit_logs,action,text,NO,,,,"Action key, e.g. published, rejected_payment, override_check_in",Read-only record of admin actions (Admin · System Settings · Audit log). Insert-only.
+31,System,audit_logs,record_type,text,YES,,,,Table name of the record,Read-only record of admin actions (Admin · System Settings · Audit log). Insert-only.
+31,System,audit_logs,record_id,uuid,YES,,,,ID of the record,Read-only record of admin actions (Admin · System Settings · Audit log). Insert-only.
+31,System,audit_logs,record_label,text,YES,,,,Human-readable record name,Read-only record of admin actions (Admin · System Settings · Audit log). Insert-only.
+31,System,audit_logs,details,text,YES,,,,Extra details,Read-only record of admin actions (Admin · System Settings · Audit log). Insert-only.
+31,System,audit_logs,created_at,timestamptz,NO,now(),,,Row created,Read-only record of admin actions (Admin · System Settings · Audit log). Insert-only.

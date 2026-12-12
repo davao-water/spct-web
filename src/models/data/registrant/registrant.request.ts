@@ -2,7 +2,7 @@ import type { RegistrantStatusEnum } from "../../../enums/registrant.status.enum
 
 /** Query for the registrants table. Omitted filters match everything. */
 export interface IRegistrantListRequest {
-  eventId: number;
+  eventId: string;
   status?: RegistrantStatusEnum;
   search?: string;
   batches?: number[];
@@ -11,5 +11,5 @@ export interface IRegistrantListRequest {
 }
 
 export interface IBatchListRequest {
-  eventId: number;
+  eventId: string;
 }

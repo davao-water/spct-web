@@ -5,6 +5,7 @@ import {
   useThemeStore,
 } from "../../store/common/theme.store";
 import { useAccountStore } from "../../store/data/account/account.store";
+import StaffAuthServices from "../../services/data/auth/staff.auth.services";
 import { colorBgLayout } from "../../styles/common/vars.css";
 import { themeTokenVars } from "../../utils/theme.vars.utils";
 import { getEmployeeImageSRCByEmpID } from "../../utils/employee.image.utils";
@@ -40,6 +41,7 @@ export const useProtectedLayoutHook = () => {
   } = useThemeStore();
   const windowSize = useWindowSize();
   const { pathname } = useLocation();
+  const userDetails = useAccountStore((state) => state.userDetails);
 
   // The content pane is the scroller, and it outlives route changes — so a
   // page opened from halfway down another would open halfway down too.
@@ -62,6 +64,9 @@ export const useProtectedLayoutHook = () => {
   }, [windowSize, setDrawerVisible, setSiderCollapse, setSiderVisible]);
 
   return {
+    // With email sign-in the staff app needs a signed-in team member; the
+    // portal set-up keeps its open pages.
+    needsSignIn: StaffAuthServices.usesEmailSignIn && !userDetails,
     token,
     themeVars,
     contentRef,

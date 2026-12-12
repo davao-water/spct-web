@@ -7,7 +7,10 @@ import {
   useMyRegistration,
   useReportPayment,
   useSendSignInLink,
+  hasSignInLinkLogin,
+  useSignInFromLink,
   useSite,
+  useUploadReceipt,
 } from "../data/public/public.hook";
 import type { IPaymentFormValues } from "../../components/public/payment/PaymentForm";
 import type { ISignInLinkResponse } from "../../models/data/public/registration.response";
@@ -84,7 +87,8 @@ export const useMyRegistrationSignInHook = () => {
 };
 
 /**
- * The registrant's record. Opening the emailed link lands here with
+ * The registrant's record. Opening the emailed link lands here: with Supabase
+ * it carries a login that is swapped for the session; the mock's carries
  * `?token=`, which becomes the session and leaves the address bar.
  */
 export const useMyRegistrationRecordHook = () => {
@@ -94,6 +98,13 @@ export const useMyRegistrationRecordHook = () => {
   const token = useRegistrantSessionStore((state) => state.token);
   const setToken = useRegistrantSessionStore((state) => state.setToken);
   const linkToken = searchParams.get("token");
+  // Read once, before the Supabase client takes the login out of the URL.
+  const [hasLinkLogin] = useState(hasSignInLinkLogin);
+  const fromLink = useSignInFromLink(hasLinkLogin);
+
+  useEffect(() => {
+    if (fromLink.data) setToken(fromLink.data);
+  }, [fromLink.data, setToken]);
 
   // Before paint, so the page never flashes the signed-out state.
   useLayoutEffect(() => {
@@ -108,7 +119,8 @@ export const useMyRegistrationRecordHook = () => {
   const [cancelOpen, setCancelOpen] = useState(false);
 
   // A link that no longer works: drop it and ask for a new one.
-  const expired = mine.isError && isApiError(mine.error) && mine.error.status === 401;
+  const linkExpired = fromLink.isError && isApiError(fromLink.error) && fromLink.error.status === 401;
+  const expired = linkExpired || (mine.isError && isApiError(mine.error) && mine.error.status === 401);
   useEffect(() => {
     if (expired) {
       setToken(null);
@@ -128,10 +140,15 @@ export const useMyRegistrationRecordHook = () => {
   };
 
   return {
-    signedIn: !!(token || linkToken),
+    signedIn: !!(token || linkToken || hasLinkLogin),
     registration: mine.data,
-    isLoading: mine.isLoading,
-    loadError: mine.isError && !expired ? getApiErrorMessage(mine.error, "Couldn't load your registration.") : undefined,
+    isLoading: mine.isLoading || fromLink.isLoading,
+    loadError:
+      fromLink.isError && !expired
+        ? getApiErrorMessage(fromLink.error, "Couldn't open your sign-in link.")
+        : mine.isError && !expired
+          ? getApiErrorMessage(mine.error, "Couldn't load your registration.")
+          : undefined,
     refetch: mine.refetch,
     signOut: () => {
       setToken(null);
@@ -156,6 +173,7 @@ export const useMyRegistrationPayHook = () => {
   const site = useSite();
   const mine = useMyRegistration();
   const report = useReportPayment();
+  const upload = useUploadReceipt();
   const [form] = Form.useForm<IPaymentFormValues>();
   const r = mine.data;
 
@@ -169,7 +187,9 @@ export const useMyRegistrationPayHook = () => {
       return;
     }
     try {
-      await report.mutateAsync(payment);
+      const file = values.receipt?.[0]?.originFileObj;
+      const receiptPath = file ? (await upload.mutateAsync(file)).path : undefined;
+      await report.mutateAsync({ ...payment, receiptPath });
       toast("Payment sent. We’ll check it soon.");
       navigate(myRegistrationRecordPath);
     } catch (error) {
@@ -189,7 +209,7 @@ export const useMyRegistrationPayHook = () => {
       : [],
     total: r?.amountDue ?? 0,
     submit,
-    isSubmitting: report.isPending,
+    isSubmitting: report.isPending || upload.isPending,
     back: () => navigate(myRegistrationRecordPath),
   };
 };

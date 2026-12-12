@@ -88,11 +88,11 @@ const site = (): IPublicSiteResponse => {
       { time: "9:00 PM", title: "Grand raffle", place: "Main stage" },
     ],
     news: [
-      { id: 1, tag: "IMPORTANT", title: "Verify your payment early", date: "2027-04-02", excerpt: "Send your reference number and proof before 30 Apr so your QR pass is ready." },
-      { id: 2, tag: "REGISTRATION", title: "1,000 Petreans are coming home", date: "2027-03-28", excerpt: "Is your batch on the leaderboard yet?" },
-      { id: 3, tag: "PROGRAM", title: "The program is out", date: "2027-03-20", excerpt: "Dinner, recognition, live music and the grand raffle. See the full night." },
+      { id: "1", tag: "IMPORTANT", title: "Verify your payment early", date: "2027-04-02", excerpt: "Send your reference number and proof before 30 Apr so your QR pass is ready." },
+      { id: "2", tag: "REGISTRATION", title: "1,000 Petreans are coming home", date: "2027-03-28", excerpt: "Is your batch on the leaderboard yet?" },
+      { id: "3", tag: "PROGRAM", title: "The program is out", date: "2027-03-20", excerpt: "Dinner, recognition, live music and the grand raffle. See the full night." },
     ],
-    sponsors: Array.from({ length: 6 }, (_, i) => ({ id: i + 1, name: `Sponsor ${i + 1}` })),
+    sponsors: Array.from({ length: 6 }, (_, i) => ({ id: String(i + 1), name: `Sponsor ${i + 1}` })),
     batches: Array.from({ length: 50 }, (_, i) => 2024 - i),
   };
 };
@@ -234,6 +234,9 @@ export const mockPublicApi = {
     return mockResponse({ registration: toMine(registrant), accessToken: tokenFor(registrant) }, 600);
   },
 
+  // Nothing is stored; the path is what a real upload would give back.
+  uploadReceipt: (file: File) => mockResponse({ path: `incoming/mock/${file.name}` }, 300),
+
   sendSignInLink: ({ email }: ISignInLinkRequest): Promise<ISignInLinkResponse> => {
     const registrant = findByEmail(email);
     // The same answer whether or not the address is registered, so the form
@@ -244,6 +247,9 @@ export const mockPublicApi = {
       previewToken: registrant ? tokenFor(registrant) : undefined,
     });
   },
+
+  // The mock's link carries ?token= rather than a Supabase login.
+  signInFromLink: (): Promise<string> => SIGNED_OUT(),
 
   getMine: (token: string | null) => {
     const registrant = findByToken(token);

@@ -2,7 +2,8 @@ import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAccountStore } from "../../store/data/account/account.store";
 import { resetAllStores } from "../../store/common/reset.store";
-import { portalPath } from "../../routes/common/main.route";
+import { portalPath, staffSignInPath } from "../../routes/common/main.route";
+import StaffAuthServices from "../../services/data/auth/staff.auth.services";
 import { clearStoredAuth } from "../../utils/auth.storage.utils";
 
 export const useAccountLogoutHook = () => {
@@ -15,13 +16,14 @@ export const useAccountLogoutHook = () => {
     mutationFn: async () => {
       setLogout(true);
 
+      await StaffAuthServices.signOut();
       clearStoredAuth();
       resetAllStores();
       queryClient.clear();
 
-      // The portal lives outside this SPA's base, so this must be a full page
-      // load rather than a router navigation.
-      window.location.assign(portalPath);
+      // A full page load: the portal lives outside this SPA's base, and the
+      // sign-in page needs the app to start over without the old session.
+      window.location.assign(StaffAuthServices.usesEmailSignIn ? staffSignInPath : portalPath);
     },
     // No onSuccess reset — the page is navigating away, so leaving the modal in
     // its loading state avoids a flash of "nothing happened". Only a failure

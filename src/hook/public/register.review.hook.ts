@@ -102,6 +102,7 @@ export const useRegisterReviewHook = () => {
               paidOn: draft.paidOn ?? dayjs().toISOString(),
               amount: draft.amount ?? price.total,
               receiptFileName: draft.receiptFileName,
+              receiptPath: draft.receiptPath || undefined,
             }
           : undefined,
         consents,

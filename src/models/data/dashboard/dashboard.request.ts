@@ -1,3 +1,3 @@
 export interface IDashboardSummaryRequest {
-  eventId: number;
+  eventId: string;
 }

@@ -6,20 +6,17 @@ import type {
   IBatchResponse,
   IRegistrantListResponse,
 } from "../../../models/data/registrant/registrant.response";
+import { isSupabaseConfigured } from "../../../utils/supabase.utils";
 import { mockApi } from "../../mock/mock.db";
+import { supabaseAdminApi } from "../../supabase/supabase.admin";
 
-/**
- * Registrants. Mocked until the API exists; the real calls will be
- * `requests.get("events/{eventId}/registrants", { params })` and
- * `requests.get("events/{eventId}/registrants/batches")`, each returning
- * `res.data`.
- */
+/** Registrants: admin_list_registrants and admin_batch_counts, or the mock without Supabase. */
 const RegistrantServices = {
   getAll: (request: IRegistrantListRequest): Promise<IRegistrantListResponse> =>
-    mockApi.registrants.getAll(request),
+    isSupabaseConfigured ? supabaseAdminApi.registrants.getAll(request) : mockApi.registrants.getAll(request),
 
   getBatches: (request: IBatchListRequest): Promise<IBatchResponse[]> =>
-    mockApi.registrants.getBatches(request),
+    isSupabaseConfigured ? supabaseAdminApi.registrants.getBatches(request) : mockApi.registrants.getBatches(request),
 };
 
 export default RegistrantServices;

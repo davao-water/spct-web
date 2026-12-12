@@ -48,6 +48,29 @@ export const useSubmitRegistration = () => {
   });
 };
 
+/** Uploads a receipt photo or PDF before the payment that cites it is sent. */
+export const useUploadReceipt = () =>
+  useMutation<{ path: string }, unknown, File>({
+    mutationFn: (file) => PublicServices.uploadReceipt(file),
+  });
+
+/** Whether this page load is an emailed Supabase sign-in link. */
+export const hasSignInLinkLogin = () => PublicServices.hasSignInLink();
+
+/**
+ * The emailed link's login, swapped once for a registration session. Cached
+ * for good so a re-render or remount never swaps the same link twice.
+ */
+export const useSignInFromLink = (enabled: boolean) =>
+  useQuery<string>({
+    queryKey: ["public", "link-sign-in"],
+    queryFn: () => PublicServices.signInFromLink(),
+    enabled,
+    retry: false,
+    staleTime: Infinity,
+    gcTime: Infinity,
+  });
+
 export const useSendSignInLink = () =>
   useMutation<ISignInLinkResponse, unknown, ISignInLinkRequest>({
     mutationFn: (request) => PublicServices.sendSignInLink(request),

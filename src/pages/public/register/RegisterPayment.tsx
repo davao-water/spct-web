@@ -17,7 +17,7 @@ const RegisterPayment = () => {
   return (
     <Form form={h.form} layout="vertical" requiredMark={false} size="large" initialValues={h.initialValues}>
       <PaymentForm form={h.form} payTo={h.payTo} lines={h.price.lines} total={h.price.total} />
-      <WizardActions onBack={h.back} onContinue={h.submit} extra={later} />
+      <WizardActions onBack={h.back} onContinue={h.submit} loading={h.isUploading} extra={later} />
       <div className={pub.onlyPhone} style={{ textAlign: "center" }}>
         {later}
       </div>

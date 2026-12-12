@@ -42,7 +42,7 @@ import StatusPill from "../common/status/StatusPill";
 
 type IProps = {
   open: boolean;
-  startProofId?: number;
+  startProofId?: string;
   onClose: () => void;
 };
 
