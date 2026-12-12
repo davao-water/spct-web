@@ -21,27 +21,24 @@ import type {
   IRegistrationSubmitResponse,
   ISignInLinkResponse,
 } from "../../models/data/public/registration.response";
-import type {
-  IPublicSiteResponse,
-  IRegistrationTypeResponse,
-} from "../../models/data/public/site.response";
+import type { IPublicSiteResponse } from "../../models/data/public/site.response";
 import {
-  events,
+  nextRegistrantId,
   priceOf,
   registrants,
   type IMockRegistrant,
 } from "./mock.db";
 import { mockAnnouncementsApi } from "./mock.announcements";
-import { homepageOf } from "./mock.cms";
 import { mockPagesApi, publicProgram, publicSponsors } from "./mock.pages";
+import {
+  eventDetailsOf,
+  heroOf,
+  publicEvent,
+  publicPayToOf,
+  publicTypesOf,
+  registrationWindowOf,
+} from "./mock.settings";
 import { mockError, mockResponse } from "./mock.utils";
-
-const TYPES: IRegistrationTypeResponse[] = [
-  { id: "solo", name: "Alumni Only", sub: "Just you", fee: 1500, maxGuests: 0, guestFee: 0, available: true },
-  { id: "guest", name: "Alumni + Guest", sub: "Up to 2 guests · ₱800 each", fee: 1500, maxGuests: 2, guestFee: 800, available: true },
-  { id: "family", name: "Alumni + Family", sub: "Up to 4 · ₱600 each", fee: 1500, maxGuests: 4, guestFee: 600, available: true },
-  { id: "comp", name: "Complimentary", sub: "Not available for this event", fee: 0, maxGuests: 0, guestFee: 0, available: false },
-];
 
 const GUEST_FIRST = ["Liza", "Miguel", "Ana", "Paolo", "Rosa", "Jun", "Celia", "Mark", "Bea", "Tonyo"];
 
@@ -49,31 +46,28 @@ const site = (): IPublicSiteResponse => {
   const live = registrants.filter((r) => r.status !== RegistrantStatusEnum.Rejected || r.proof);
   const byBatch = new Map<number, number>();
   live.forEach((r) => byBatch.set(r.batch, (byBatch.get(r.batch) ?? 0) + 1));
-  const event = events[0];
-  const homepage = homepageOf(event.id);
+  // Event details, fees and payment methods are what System Settings saved.
+  const event = publicEvent();
+  const details = eventDetailsOf(event.id);
+  const hero = heroOf(event.id);
+  const opening = registrationWindowOf(event.id);
 
   return {
     eventId: event.id,
-    title: "SPCT 74th Grand Alumni Homecoming",
-    theme: homepage.themeTitle,
-    motto: homepage.slogan,
+    title: details.title || event.name,
+    theme: hero.theme,
+    motto: hero.slogan,
     host: { name: "Dosmildos Petreans", batch: 2002, logoUrl: hostLogo },
     pillars: ["Balik.", "Magkita.", "Magsadya."],
     startsAt: event.startsAt,
     venue: event.venue,
     venueArea: "Saint Peter’s College of Toril, Toril, Davao City",
-    address: "McArthur Highway, Crossing Bayabas, Toril, Davao City, Philippines",
-    registrationClosesAt: "2027-04-30T23:59:00+08:00",
-    contactEmail: "alumni@spctalumni.org",
-    types: TYPES,
-    // Masked as in the design; the association's real numbers and QR images
-    // come from the API once it exists.
-    payTo: [
-      { method: PaymentMethodEnum.GCash, name: "GCash", hint: "Instant", accountName: "SPCT Alumni Association", accountNo: "0917 •••• 482", copyValue: "0917 •••• 482", imageLabel: "GCASH QR" },
-      { method: PaymentMethodEnum.Maya, name: "Maya", hint: "Instant", accountName: "SPCT Alumni Association", accountNo: "0918 •••• 207", copyValue: "0918 •••• 207", imageLabel: "MAYA QR" },
-      { method: PaymentMethodEnum.Bank, name: "Bank deposit", hint: "1–2 days", accountName: "SPCT Alumni Assoc. · BDO", accountNo: "•••• 5530", copyValue: "•••• 5530", imageLabel: "BANK DETAILS" },
-      { method: PaymentMethodEnum.Cash, name: "Cash", hint: "Alumni office", accountName: "Alumni office, Mon–Fri", accountNo: "8 AM – 5 PM", copyValue: "Alumni office, Mon–Fri, 8 AM – 5 PM", imageLabel: "OFFICE MAP" },
-    ],
+    address: details.address,
+    // As public_site() falls back: the close date, the payment deadline, the event day.
+    registrationClosesAt: `${opening.closesOn ?? opening.paymentDeadline ?? event.startsAt.slice(0, 10)}T23:59:00+08:00`,
+    contactEmail: details.contactEmail,
+    types: publicTypesOf(event.id),
+    payTo: publicPayToOf(event.id),
     stats: {
       registered: live.length,
       batches: byBatch.size,
@@ -96,7 +90,7 @@ const site = (): IPublicSiteResponse => {
 const plain = (text: string) =>
   text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z]/g, "");
 
-const contactOf = (r: IMockRegistrant) => {
+export const contactOf = (r: IMockRegistrant) => {
   const [first, ...rest] = r.fullName.split(" ");
   return {
     email: r.email ?? `${plain(first)}.${plain(rest.join(""))}@gmail.com`,
@@ -199,14 +193,19 @@ export const mockPublicApi = {
     mockResponse({ possibleDuplicate: !!findByEmail(email) }),
 
   submit: (request: IRegistrationSubmitRequest): Promise<IRegistrationSubmitResponse> => {
-    const type = TYPES.find((t) => t.id === request.type);
+    const event = publicEvent();
+    const opening = registrationWindowOf(event.id);
+    if (opening.status !== "open") return mockError(400, "Registration is closed.");
+    if (opening.capacity != null && registrants.length >= opening.capacity)
+      return mockError(400, "Registration is full.");
+    const type = publicTypesOf(event.id).find((t) => t.id === request.type);
     if (!type?.available) return mockError(400, "That registration type isn't available.");
     if (request.guests.length > type.maxGuests)
       return mockError(400, `${type.name} allows up to ${type.maxGuests} guests.`);
     if (!request.consents.privacy || !request.consents.terms || !request.consents.data)
       return mockError(400, "Agree to all three to submit.");
 
-    const id = registrants.length + 1;
+    const id = nextRegistrantId();
     const now = new Date().toISOString();
     const fullName = [request.firstName, request.middleName, request.lastName, request.suffix]
       .filter((part) => part && part !== "—")

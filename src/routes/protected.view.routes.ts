@@ -10,6 +10,10 @@ import {
   LuUsers,
 } from "react-icons/lu";
 import type { IRoute } from "../models/common/route.model";
+import Attendance from "../pages/checkin/Attendance";
+import LiveMonitor from "../pages/checkin/LiveMonitor";
+import DrawSession from "../pages/raffle/DrawSession";
+import Prizes from "../pages/raffle/Prizes";
 import AnnouncementEditor from "../pages/cms/AnnouncementEditor";
 import AnnouncementsCms from "../pages/cms/AnnouncementsCms";
 import FaqsCms from "../pages/cms/FaqsCms";
@@ -18,7 +22,22 @@ import HomepageCms from "../pages/cms/HomepageCms";
 import ProgramCms from "../pages/cms/ProgramCms";
 import SponsorsCms from "../pages/cms/SponsorsCms";
 import Dashboard from "../pages/dashboard/Dashboard";
-import { createPlaceholder } from "../pages/common/PlaceholderPage";
+import AttendanceReports from "../pages/report/AttendanceReports";
+import Exports from "../pages/report/Exports";
+import PaymentReports from "../pages/report/PaymentReports";
+import RaffleReports from "../pages/report/RaffleReports";
+import RegistrationReports from "../pages/report/RegistrationReports";
+import Payments from "../pages/payment/Payments";
+import Batches from "../pages/registrant/Batches";
+import Guests from "../pages/registrant/Guests";
+import RegistrantDetail from "../pages/registrant/RegistrantDetail";
+import Registrants from "../pages/registrant/Registrants";
+import AuditLog from "../pages/settings/AuditLog";
+import EventSettings from "../pages/settings/EventSettings";
+import EventsList from "../pages/settings/EventsList";
+import RegistrationSettings from "../pages/settings/RegistrationSettings";
+import RolesSettings from "../pages/settings/RolesSettings";
+import TeamSettings from "../pages/settings/TeamSettings";
 import {
   checkInPath,
   cmsPath,
@@ -66,15 +85,15 @@ export const protectedViewsRoutes: IRoute[] = [
     icon: LuUsers,
     children: [
       openTab(`${registrantsPath}/all`),
-      { key: "all", path: "all", label: "All registrants", Component: createPlaceholder("All registrants") },
-      { key: "guests", path: "guests", label: "Guests", Component: createPlaceholder("Guests") },
-      { key: "batches", path: "batches", label: "Batches", Component: createPlaceholder("Batches") },
+      { key: "all", path: "all", label: "All registrants", Component: Registrants },
+      { key: "guests", path: "guests", label: "Guests", Component: Guests },
+      { key: "batches", path: "batches", label: "Batches", Component: Batches },
       {
         key: "registrant",
         path: ":registrantId",
         label: "Registrant",
         isNotNav: true,
-        Component: createPlaceholder("Registrant detail"),
+        Component: RegistrantDetail,
       },
     ],
   },
@@ -84,7 +103,7 @@ export const protectedViewsRoutes: IRoute[] = [
     label: "Payments",
     icon: LuCreditCard,
     badge: "paymentsToVerify",
-    Component: createPlaceholder("Payments"),
+    Component: Payments,
   },
   {
     key: "check-in",
@@ -93,8 +112,8 @@ export const protectedViewsRoutes: IRoute[] = [
     icon: LuScanLine,
     children: [
       openTab(`${checkInPath}/live`),
-      { key: "live", path: "live", label: "Live monitor", Component: createPlaceholder("Live monitor") },
-      { key: "attendance", path: "attendance", label: "Attendance", Component: createPlaceholder("Attendance") },
+      { key: "live", path: "live", label: "Live monitor", Component: LiveMonitor },
+      { key: "attendance", path: "attendance", label: "Attendance", Component: Attendance },
     ],
   },
   {
@@ -104,8 +123,8 @@ export const protectedViewsRoutes: IRoute[] = [
     icon: LuTicket,
     children: [
       openTab(`${rafflePath}/draw`),
-      { key: "draw", path: "draw", label: "Draw session", Component: createPlaceholder("Draw session") },
-      { key: "prizes", path: "prizes", label: "Prizes", Component: createPlaceholder("Prizes") },
+      { key: "draw", path: "draw", label: "Draw session", Component: DrawSession },
+      { key: "prizes", path: "prizes", label: "Prizes", Component: Prizes },
     ],
   },
   {
@@ -137,11 +156,11 @@ export const protectedViewsRoutes: IRoute[] = [
     icon: LuChartColumn,
     children: [
       openTab(`${reportsPath}/registrations`),
-      { key: "registrations", path: "registrations", label: "Registrations", Component: createPlaceholder("Registration reports") },
-      { key: "payments", path: "payments", label: "Payments", Component: createPlaceholder("Payment reports") },
-      { key: "attendance", path: "attendance", label: "Attendance", Component: createPlaceholder("Attendance reports") },
-      { key: "raffle", path: "raffle", label: "Raffle", Component: createPlaceholder("Raffle reports") },
-      { key: "exports", path: "exports", label: "Exports", Component: createPlaceholder("Exports") },
+      { key: "registrations", path: "registrations", label: "Registrations", Component: RegistrationReports },
+      { key: "payments", path: "payments", label: "Payments", Component: PaymentReports },
+      { key: "attendance", path: "attendance", label: "Attendance", Component: AttendanceReports },
+      { key: "raffle", path: "raffle", label: "Raffle", Component: RaffleReports },
+      { key: "exports", path: "exports", label: "Exports", Component: Exports },
     ],
   },
   {
@@ -151,13 +170,13 @@ export const protectedViewsRoutes: IRoute[] = [
     icon: LuSettings,
     children: [
       openTab(`${settingsPath}/event`),
-      { key: "event", path: "event", label: "Event", Component: createPlaceholder("Event settings") },
-      { key: "registration", path: "registration", label: "Registration", Component: createPlaceholder("Registration settings") },
-      { key: "team", path: "team", label: "Team", Component: createPlaceholder("Team") },
-      { key: "roles", path: "roles", label: "Roles", Component: createPlaceholder("Roles") },
-      { key: "audit", path: "audit", label: "Audit log", Component: createPlaceholder("Audit log") },
+      { key: "event", path: "event", label: "Event", Component: EventSettings },
+      { key: "registration", path: "registration", label: "Registration", Component: RegistrationSettings },
+      { key: "team", path: "team", label: "Team", Component: TeamSettings },
+      { key: "roles", path: "roles", label: "Roles", Component: RolesSettings },
+      { key: "audit", path: "audit", label: "Audit log", Component: AuditLog },
       // Reached from the header's event selector, not a tab.
-      { key: "events", path: "events", label: "Events", isNotNav: true, Component: createPlaceholder("Events") },
+      { key: "events", path: "events", label: "Events", isNotNav: true, Component: EventsList },
     ],
   },
 ];

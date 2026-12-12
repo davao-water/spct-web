@@ -65,5 +65,8 @@ export default defineConfig({
   },
   test: {
     environment: "jsdom",
+    // Every worker asks the one Vite server to compile the vanilla-extract
+    // styles; with a worker per core it falls behind and workers time out.
+    maxWorkers: 4,
   },
 });

@@ -105,7 +105,8 @@ describe("Registration", () => {
     render("/spct/alumni/register/about");
     await waitFor(() => !!buttonNamed("Continue"));
     act(() => buttonNamed("Continue")!.click());
-    await waitFor(() => text().includes("Enter your first name."));
+    // On a cold test run (files still compiling) the first validation takes several seconds.
+    await waitFor(() => text().includes("Enter your first name."), 12_000);
     expect(text()).toContain("Enter your email.");
   }, 20_000);
 

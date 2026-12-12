@@ -31,10 +31,17 @@ export const settingsPath = `${adminPath}/settings`;
 
 export const registrantDetailPath = (registrantId: string) =>
   `${registrantsPath}/${registrantId}`;
+export const registrantsAllPath = `${registrantsPath}/all`;
+export const registrantGuestsPath = `${registrantsPath}/guests`;
+export const registrantBatchesPath = `${registrantsPath}/batches`;
 export const cmsAnnouncementsPath = `${cmsPath}/announcements`;
 export const cmsAnnouncementPath = (id: string) => `${cmsAnnouncementsPath}/${id}`;
 export const exportsPath = `${reportsPath}/exports`;
 export const eventsPath = `${settingsPath}/events`;
+export const checkInLivePath = `${checkInPath}/live`;
+export const attendancePath = `${checkInPath}/attendance`;
+export const raffleDrawPath = `${rafflePath}/draw`;
+export const rafflePrizesPath = `${rafflePath}/prizes`;
 
 // ─── Public site (registrants) ───────────────────────────────────────────────
 export const homePath = appPath;

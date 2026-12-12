@@ -17,7 +17,7 @@ interface ISave {
 }
 
 /** Where an upload goes; each is a public bucket. */
-export type IImageBucket = "announcements" | "sponsors" | "gallery";
+export type IImageBucket = "announcements" | "sponsors" | "gallery" | "raffle";
 
 export interface IAnnouncementSaveRequest extends IEventScoped, ISave {
   title: string;

@@ -13,11 +13,15 @@ CMS, attendance, payments and raffle. Built from the admin screens in the "SPCT 
 - `06_public_announcements.sql`: the Announcements page and each announcement's own page (`public_announcements`, `public_announcement`). Also moves the sample announcements to October–November 2026 so they show, and matches the dates they mention to the event's. Run it after `05`. Safe to run again.
 - `07_public_pages.sql`: the Program, Batches, Sponsors and FAQs pages (`public_program`, `public_batch_ranking`, `public_sponsors`, `public_faqs`). Also gives the sample program items their details and, until the event, sets them back to upcoming. Run it after `06`. Safe to run again.
 - `08_admin_cms.sql`: the staff CMS screens (Homepage, Announcements, Program, Sponsors, FAQs, Gallery): `admin_cms_*` to read, `admin_save_*` / `admin_delete_*` to change, `admin_set_program_status`, `admin_move_sponsor_tier`, `admin_add_gallery_photos` and `admin_publish_homepage`. Each checks the Roles matrix’s content module and writes to the audit log. Publishing the homepage also copies its theme title, slogan and state onto the event, where `public_site()` reads them. Run it after `07`. Safe to run again.
+- `09_admin_registrants.sql`: the Registrants screens (All registrants, a registrant's record, Guests, Batches) and Payments (`admin_registrant_rows`, `admin_save_registrant`, `admin_set_registration_status`, `admin_guest_rows`, `admin_batch_stats`, `admin_payment_rows`, `admin_record_payment`, `admin_waive_payment`, `admin_refund_payment` and the rest). Checks the Roles matrix's registrants and payments modules. Run it after `08`. Safe to run again.
+- `10_admin_checkin_raffle.sql`: the Check-In Station (`admin_checkin_monitor`, `admin_attendance`, `admin_check_in`, `admin_undo_check_in`, `admin_set_gates_open`) and Raffle Control (`admin_raffle_session`, `admin_raffle_draw`, `admin_raffle_confirm`, `admin_raffle_redraw`, `admin_raffle_undo_draw`, prizes). The raffle winner is picked in the database, never in the browser. Run it after `08`. Safe to run again.
+- `11_admin_settings.sql`: System Settings (Event, Registration types and payment methods, Team, Roles, Audit log, Events). Checks the system module, and refuses any change that would lock everyone out of settings. Run it after `08`. Safe to run again.
+- `12_admin_reports.sql`: Reports (`admin_report_registrations`, `admin_report_payments`, `admin_report_attendance`, `admin_report_raffle`) and Exports (`admin_export`, `admin_export_history`; every export is written to the audit log). Read-only apart from those audit rows. Run it after `08`. Safe to run again.
 
 ## Connect the app (spct-web)
 The app uses Supabase when `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` are set, and its built-in sample data when they aren't.
 
-1. **Database:** run `05_frontend_api.sql`, then `06_public_announcements.sql`, then `07_public_pages.sql`, then `08_admin_cms.sql` in the SQL Editor (after `01` + `02`, or after `03` + `04` on the database you already had). It adds the columns the screens show, registrant sessions, staff notifications, the Storage buckets and their rules, and the functions the app calls. Your data is kept.
+1. **Database:** run `05_frontend_api.sql`, then `06_public_announcements.sql`, then `07_public_pages.sql`, then `08_admin_cms.sql` to `12_admin_reports.sql` in order in the SQL Editor (after `01` + `02`, or after `03` + `04` on the database you already had). It adds the columns the screens show, registrant sessions, staff notifications, the Storage buckets and their rules, and the functions the app calls. Your data is kept.
 2. **Keys:** Project Settings → API. Copy the Project URL and the `anon` public key into the app's `.env.development` (or `.env.production`):
    ```
    VITE_SUPABASE_URL=https://<project>.supabase.co
@@ -45,7 +49,7 @@ Each file runs as one transaction: if anything fails, nothing is changed.
 2. Load the data, either way:
    - **CSV**: Table Editor → open the table → **Insert → Import data from CSV** → pick the matching file. Go in number order (01 → 31) so linked rows exist first.
    - **SQL** (faster): paste `02_seed_data.sql` into the SQL Editor → Run.
-3. Run `05_frontend_api.sql`, `06_public_announcements.sql`, `07_public_pages.sql` and `08_admin_cms.sql`, then follow **Connect the app** below.
+3. Run `05_frontend_api.sql` to `12_admin_reports.sql` in order, then follow **Connect the app** below.
 
 Empty CSV cells import as NULL. Times are Philippine time (`+08`).
 

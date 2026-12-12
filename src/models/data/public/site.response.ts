@@ -2,7 +2,8 @@ import type { PaymentMethodEnum } from "../../../enums/payment.method.enum";
 
 /** A way to register, with what it costs. */
 export interface IRegistrationTypeResponse {
-  id: "solo" | "guest" | "family" | "comp";
+  /** The seeded types' keys; a type added in Registration settings sends its id. */
+  id: "solo" | "guest" | "family" | "comp" | (string & {});
   name: string;
   sub: string;
   /** The alumnus's own fee. */

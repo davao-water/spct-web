@@ -30,6 +30,9 @@ import type {
 import type { IDashboardSummaryRequest } from "../../models/data/dashboard/dashboard.request";
 import type {
   IBatchResponse,
+  IDepartment,
+  IGuestRelationship,
+  IMeal,
   IRegistrantListItemResponse,
   IRegistrantListResponse,
 } from "../../models/data/registrant/registrant.response";
@@ -56,6 +59,58 @@ export interface IMockProof {
   uploadedAt: string;
 }
 
+/** A closed payment record; the one waiting for review is the registrant's `proof`. */
+export interface IMockPayment {
+  id: number;
+  method: PaymentMethodEnum;
+  amountExpected: number;
+  amountPaid: number;
+  reference?: string;
+  paidOn?: string;
+  status: "verified" | "rejected" | "refund_pending" | "refunded";
+  submittedAt: string;
+  hasProof: boolean;
+  loggedBy?: string;
+  reviewedBy?: string;
+  reviewedAt?: string;
+  rejectionReason?: string;
+}
+
+export interface IMockGuest {
+  id: number;
+  fullName: string;
+  relationship: IGuestRelationship;
+  meal: IMeal;
+  mobile?: string;
+  raffleEligible: boolean;
+}
+
+export interface IMockActivity {
+  id: number;
+  action: string;
+  by?: string;
+  at: string;
+  details?: string;
+}
+
+/** The form fields seeded rows don't carry; read through mock.registrants.ts. */
+export interface IMockProfile {
+  firstName: string;
+  middleName?: string;
+  lastName: string;
+  suffix?: string;
+  nickname?: string;
+  country?: string;
+  department?: IDepartment;
+  program?: string;
+  studentNo?: string;
+  showOnBatch: boolean;
+  shirtSize?: string;
+  meal?: IMeal;
+  accessibility?: string;
+  instructions?: string;
+}
+
 export interface IMockRegistrant {
   id: number;
   referenceNo: string;
@@ -80,6 +135,16 @@ export interface IMockRegistrant {
   amountPaid?: number;
   /** The token that opens this registrant's My Registration. */
   accessToken?: string;
+  // Staff screens (mock.registrants.ts). Seeded rows leave them out and
+  // derive them from the fields above until staff change something.
+  /** Set by staff; otherwise derived from the payment. */
+  registrationStatus?: "pending" | "confirmed" | "cancelled";
+  /** Payment states `status` can't express. */
+  paymentStatus?: "waived" | "refund_pending" | "refunded";
+  payments?: IMockPayment[];
+  guestList?: IMockGuest[];
+  activity?: IMockActivity[];
+  profile?: IMockProfile;
 }
 
 // ─── Seed data ───────────────────────────────────────────────────────────────
@@ -332,8 +397,80 @@ const notifications: INotificationResponse[] = [
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
-/** The registrants of one event: the generated ones belong to the live event. */
-const registrantsOf = (eventId: string) => (eventId === events[0].id ? registrants : []);
+/**
+ * Every registrant of one event, cancelled ones included: the generated ones
+ * belong to the live event.
+ */
+export const allRegistrantsOf = (eventId: string) => (eventId === events[0].id ? registrants : []);
+
+/** The event's live registrations: what the dashboard and payment queue count. */
+const registrantsOf = (eventId: string) =>
+  allRegistrantsOf(eventId).filter((r) => r.registrationStatus !== "cancelled");
+
+/** New ids never reuse a deleted one's. */
+export const nextRegistrantId = () => registrants.reduce((max, r) => Math.max(max, r.id), 0) + 1;
+
+let lastRecordId = 20_000;
+/** Ids for payments, guests and activity; above the seeded proof ids. */
+export const nextRecordId = () => (lastRecordId += 1);
+
+/** Who the mock says did a staff action. */
+export const MOCK_STAFF = "You";
+
+export const logActivity = (registrant: IMockRegistrant, action: string, details?: string, by = MOCK_STAFF) => {
+  registrant.activity = [
+    ...(registrant.activity ?? []),
+    { id: nextRecordId(), action, by, at: new Date().toISOString(), details },
+  ];
+};
+
+/**
+ * A registrant's closed payments. Seeded rows have none stored, so the first
+ * call writes one from their status (a verified or rejected payment). Call it
+ * before changing a registrant's payment, so that record reflects the state
+ * before the change.
+ */
+export const paymentsOf = (registrant: IMockRegistrant): IMockPayment[] => {
+  if (registrant.payments) return registrant.payments;
+  registrant.payments = [];
+  const expected = priceOf(registrant);
+  const isCash = registrant.method === PaymentMethodEnum.Cash;
+  const reference = isCash
+    ? undefined
+    : `${String((registrant.id * 7919) % 10000).padStart(4, "0")} ${String((registrant.id * 31) % 1000).padStart(3, "0")} ${100000 + registrant.id * 17}`;
+  const verified =
+    registrant.status === RegistrantStatusEnum.Verified || registrant.status === RegistrantStatusEnum.CheckedIn;
+  if (verified || registrant.status === RegistrantStatusEnum.Rejected) {
+    const reviewedAt = registrant.verifiedAt ?? registrant.updatedAt;
+    const submittedAt = new Date(Date.parse(reviewedAt) - 6 * 3_600_000).toISOString();
+    registrant.payments.push({
+      id: nextRecordId(),
+      method: registrant.method,
+      amountExpected: expected,
+      amountPaid: verified ? expected : registrant.amountPaid ?? expected,
+      reference,
+      paidOn: submittedAt,
+      status: verified ? "verified" : "rejected",
+      submittedAt,
+      hasProof: !isCash,
+      loggedBy: isCash ? "Alumni office" : undefined,
+      reviewedBy: "Finance team",
+      reviewedAt,
+      rejectionReason: verified ? undefined : registrant.note,
+    });
+    registrant.activity = [
+      ...(registrant.activity ?? []),
+      {
+        id: nextRecordId(),
+        action: isCash && verified ? "recorded_payment" : verified ? "verified_payment" : "rejected_payment",
+        by: "Finance team",
+        at: reviewedAt,
+        details: verified ? undefined : registrant.note,
+      },
+    ];
+  }
+  return registrant.payments;
+};
 
 export const priceOf = (registrant: IMockRegistrant) =>
   registrant.amountDue ?? PRICES[registrant.type] ?? 0;
@@ -550,6 +687,23 @@ export const mockApi = {
 
       const at = new Date().toISOString();
       const proof = registrant.proof!;
+      paymentsOf(registrant).push({
+        // The proof's id, so a link to it still finds the record.
+        id: proof.id,
+        method: registrant.method,
+        amountExpected: priceOf(registrant),
+        amountPaid: proof.amountPaid,
+        reference: proof.reference,
+        paidOn: proof.paidOn,
+        status: request.decision === "approve" ? "verified" : "rejected",
+        submittedAt: proof.uploadedAt,
+        hasProof: true,
+        reviewedBy: MOCK_STAFF,
+        reviewedAt: at,
+        rejectionReason: request.decision === "reject" ? note : undefined,
+      });
+      logActivity(registrant, request.decision === "approve" ? "verified_payment" : "rejected_payment", note);
+      registrant.paymentStatus = undefined;
       registrant.proof = undefined;
       registrant.updatedAt = at;
       if (request.decision === "approve") {

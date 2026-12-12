@@ -6,7 +6,7 @@ import type { IRegistrantListItemResponse } from "../../models/data/registrant/r
 import {
   exportsPath,
   registrantDetailPath,
-  registrantsPath,
+  registrantsAllPath,
 } from "../../routes/common/main.route";
 import { getApiErrorMessage } from "../../utils/error.utils";
 import { formatLongDate } from "../../utils/format.utils";
@@ -195,7 +195,7 @@ export const useDashboardHook = () => {
     // Navigation
     viewRegistrant: (id: string) => navigate(registrantDetailPath(id)),
     goToExports: () => navigate(exportsPath),
-    addRegistrant: () => navigate(`${registrantsPath}/all`),
+    addRegistrant: () => navigate(`${registrantsAllPath}?add=1`),
 
     // Payment review drawer
     drawer,
