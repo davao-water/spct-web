@@ -32,7 +32,8 @@ import {
   type IMockRegistrant,
 } from "./mock.db";
 import { mockAnnouncementsApi } from "./mock.announcements";
-import { mockPagesApi, PROGRAM, SPONSORS } from "./mock.pages";
+import { homepageOf } from "./mock.cms";
+import { mockPagesApi, publicProgram, publicSponsors } from "./mock.pages";
 import { mockError, mockResponse } from "./mock.utils";
 
 const TYPES: IRegistrationTypeResponse[] = [
@@ -49,12 +50,13 @@ const site = (): IPublicSiteResponse => {
   const byBatch = new Map<number, number>();
   live.forEach((r) => byBatch.set(r.batch, (byBatch.get(r.batch) ?? 0) + 1));
   const event = events[0];
+  const homepage = homepageOf(event.id);
 
   return {
     eventId: event.id,
     title: "SPCT 74th Grand Alumni Homecoming",
-    theme: event.theme,
-    motto: "Managlahi man ang dalan, usa’g gigikanan",
+    theme: homepage.themeTitle,
+    motto: homepage.slogan,
     host: { name: "Dosmildos Petreans", batch: 2002, logoUrl: hostLogo },
     pillars: ["Balik.", "Magkita.", "Magsadya."],
     startsAt: event.startsAt,
@@ -81,8 +83,10 @@ const site = (): IPublicSiteResponse => {
       .map(([batch, alumni]) => ({ batch, alumni }))
       .sort((a, b) => b.alumni - a.alumni)
       .slice(0, 3),
-    program: PROGRAM.filter((item) => item.status !== "cancelled").map(({ time, title, place }) => ({ time, title, place })),
-    sponsors: SPONSORS.flatMap((tier) => tier.sponsors).map(({ id, name, logoUrl }) => ({ id, name, logoUrl })),
+    program: publicProgram()
+      .filter((item) => item.status !== "cancelled")
+      .map(({ time, title, place }) => ({ time, title, place })),
+    sponsors: publicSponsors().flatMap((tier) => tier.sponsors).map(({ id, name, logoUrl }) => ({ id, name, logoUrl })),
     batches: Array.from({ length: 50 }, (_, i) => 2024 - i),
   };
 };
@@ -101,7 +105,7 @@ const contactOf = (r: IMockRegistrant) => {
   };
 };
 
-const guestsOf = (r: IMockRegistrant): string[] => {
+export const guestsOf = (r: IMockRegistrant): string[] => {
   if (r.guests) return r.guests;
   const last = r.fullName.split(" ").slice(1).join(" ");
   const count = r.type === "Alumni + Guest" ? 2 : r.type === "Alumni + Family" ? 3 : 0;

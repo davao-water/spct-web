@@ -10,6 +10,13 @@ import {
   LuUsers,
 } from "react-icons/lu";
 import type { IRoute } from "../models/common/route.model";
+import AnnouncementEditor from "../pages/cms/AnnouncementEditor";
+import AnnouncementsCms from "../pages/cms/AnnouncementsCms";
+import FaqsCms from "../pages/cms/FaqsCms";
+import GalleryCms from "../pages/cms/GalleryCms";
+import HomepageCms from "../pages/cms/HomepageCms";
+import ProgramCms from "../pages/cms/ProgramCms";
+import SponsorsCms from "../pages/cms/SponsorsCms";
 import Dashboard from "../pages/dashboard/Dashboard";
 import { createPlaceholder } from "../pages/common/PlaceholderPage";
 import {
@@ -108,12 +115,19 @@ export const protectedViewsRoutes: IRoute[] = [
     icon: LuPanelsTopLeft,
     children: [
       openTab(`${cmsPath}/homepage`),
-      { key: "homepage", path: "homepage", label: "Homepage", Component: createPlaceholder("Homepage") },
-      { key: "announcements", path: "announcements", label: "Announcements", Component: createPlaceholder("Announcements") },
-      { key: "program", path: "program", label: "Program", Component: createPlaceholder("Program") },
-      { key: "sponsors", path: "sponsors", label: "Sponsors", Component: createPlaceholder("Sponsors") },
-      { key: "faqs", path: "faqs", label: "FAQs", Component: createPlaceholder("FAQs") },
-      { key: "gallery", path: "gallery", label: "Gallery", Component: createPlaceholder("Gallery") },
+      { key: "homepage", path: "homepage", label: "Homepage", Component: HomepageCms },
+      { key: "announcements", path: "announcements", label: "Announcements", Component: AnnouncementsCms },
+      {
+        key: "announcement",
+        path: "announcements/:announcementId",
+        label: "Announcement",
+        isNotNav: true,
+        Component: AnnouncementEditor,
+      },
+      { key: "program", path: "program", label: "Program", Component: ProgramCms },
+      { key: "sponsors", path: "sponsors", label: "Sponsors", Component: SponsorsCms },
+      { key: "faqs", path: "faqs", label: "FAQs", Component: FaqsCms },
+      { key: "gallery", path: "gallery", label: "Gallery", Component: GalleryCms },
     ],
   },
   {

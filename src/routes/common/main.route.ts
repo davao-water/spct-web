@@ -31,6 +31,8 @@ export const settingsPath = `${adminPath}/settings`;
 
 export const registrantDetailPath = (registrantId: string) =>
   `${registrantsPath}/${registrantId}`;
+export const cmsAnnouncementsPath = `${cmsPath}/announcements`;
+export const cmsAnnouncementPath = (id: string) => `${cmsAnnouncementsPath}/${id}`;
 export const exportsPath = `${reportsPath}/exports`;
 export const eventsPath = `${settingsPath}/events`;
 
