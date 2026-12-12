@@ -13,6 +13,8 @@ import RegisterConfirmed from "../pages/public/register/RegisterConfirmed";
 import MyRegistrationSignIn from "../pages/public/my-registration/MyRegistrationSignIn";
 import MyRegistrationRecord from "../pages/public/my-registration/MyRegistrationRecord";
 import MyRegistrationPay from "../pages/public/my-registration/MyRegistrationPay";
+import Announcements from "../pages/public/announcements/Announcements";
+import Article from "../pages/public/announcements/Article";
 import PublicNotFound from "../pages/public/not-found/PublicNotFound";
 import { createPublicPlaceholder } from "../pages/public/PublicPlaceholder";
 import { REGISTER_STEPS, stepPath } from "../hook/public/register.steps";
@@ -42,7 +44,8 @@ export const publicRoutes: IRoute[] = [
       { path: "homecoming", Component: createPublicPlaceholder("Homecoming") },
       { path: "program", Component: createPublicPlaceholder("Program") },
       { path: "batches", Component: createPublicPlaceholder("Batches") },
-      { path: "announcements", Component: createPublicPlaceholder("Announcements") },
+      { path: "announcements", Component: Announcements },
+      { path: "announcements/:slug", Component: Article },
       { path: "sponsors", Component: createPublicPlaceholder("Sponsors") },
       { path: "faqs", Component: createPublicPlaceholder("FAQs") },
       { path: "contact", Component: createPublicPlaceholder("Contact") },

@@ -33,20 +33,9 @@ export interface IProgramItemResponse {
   place: string;
 }
 
-export type INewsTag = "IMPORTANT" | "REGISTRATION" | "PROGRAM" | "NEWS";
-
-export interface INewsResponse {
-  id: string;
-  tag: INewsTag;
-  title: string;
-  date: string;
-  excerpt: string;
-  imageUrl?: string;
-}
-
 /**
  * Everything the public site shows about the event, in one call: when and
- * where, fees, payment details, live counts, program, news and sponsors.
+ * where, fees, payment details, live counts, program and sponsors.
  */
 export interface IPublicSiteResponse {
   eventId: string;
@@ -69,7 +58,6 @@ export interface IPublicSiteResponse {
   stats: { registered: number; batches: number; guests: number };
   topBatches: { batch: number; alumni: number }[];
   program: IProgramItemResponse[];
-  news: INewsResponse[];
   sponsors: { id: string; name: string; logoUrl?: string }[];
   /** Graduation batches registrants can pick, newest first. */
   batches: number[];

@@ -1,7 +1,8 @@
 import { useEffect, useId, useMemo, useRef, useState, type RefObject } from "react";
 import dayjs from "dayjs";
 import { useSite } from "../data/public/public.hook";
-import type { INewsTag, IPublicSiteResponse } from "../../models/data/public/site.response";
+import { useLatestAnnouncements } from "./announcements.hook";
+import type { IPublicSiteResponse } from "../../models/data/public/site.response";
 import { formatShortDate, hasClockTime } from "../../utils/format.utils";
 
 /** The public layout's scroll container (the body itself never scrolls). */
@@ -124,15 +125,6 @@ export interface IPodiumPlace {
   alumni: number;
 }
 
-export interface IHomeNews {
-  id: string;
-  tag: INewsTag;
-  title: string;
-  dateLabel: string;
-  excerpt: string;
-  imageUrl?: string;
-}
-
 /** What the home page shows, derived from the site payload. */
 export interface IHomeView {
   startsAt: string;
@@ -155,7 +147,6 @@ export interface IHomeView {
   flagLabels: [string, string, string];
   program: IPublicSiteResponse["program"];
   nightOverline: string;
-  news: IHomeNews[];
   sponsors: IPublicSiteResponse["sponsors"];
   closesLabel: string;
 }
@@ -242,14 +233,6 @@ export const buildHomeView = (site: IPublicSiteResponse): IHomeView => {
     flagLabels: [shortYear(ranked[1]?.batch), shortYear(ranked[0]?.batch), shortYear(ranked[2]?.batch)],
     program: site.program,
     nightOverline: `ON ${starts.format("D MMMM")}`.toUpperCase(),
-    news: site.news.slice(0, 3).map((item) => ({
-      id: item.id,
-      tag: item.tag,
-      title: item.title,
-      dateLabel: formatShortDate(item.date),
-      excerpt: item.excerpt,
-      imageUrl: item.imageUrl,
-    })),
     sponsors: site.sponsors.slice(0, 6),
     closesLabel: `REGISTRATION CLOSES ${formatShortDate(site.registrationClosesAt).toUpperCase()}`,
   };
@@ -259,5 +242,6 @@ export const buildHomeView = (site: IPublicSiteResponse): IHomeView => {
 export const useHomePage = () => {
   const { data: site, isLoading } = useSite();
   const view = useMemo(() => (site ? buildHomeView(site) : undefined), [site]);
-  return { view, isLoading };
+  const news = useLatestAnnouncements(3);
+  return { view, news, isLoading };
 };

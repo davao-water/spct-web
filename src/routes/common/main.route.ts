@@ -40,6 +40,7 @@ export const homecomingPath = `${appPath}/homecoming`;
 export const programPath = `${appPath}/program`;
 export const batchesPath = `${appPath}/batches`;
 export const announcementsPath = `${appPath}/announcements`;
+export const announcementPath = (slug: string) => `${announcementsPath}/${slug}`;
 export const sponsorsPath = `${appPath}/sponsors`;
 export const faqsPath = `${appPath}/faqs`;
 export const contactPath = `${appPath}/contact`;

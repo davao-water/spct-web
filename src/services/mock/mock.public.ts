@@ -31,6 +31,7 @@ import {
   registrants,
   type IMockRegistrant,
 } from "./mock.db";
+import { mockAnnouncementsApi } from "./mock.announcements";
 import { mockError, mockResponse } from "./mock.utils";
 
 const TYPES: IRegistrationTypeResponse[] = [
@@ -86,11 +87,6 @@ const site = (): IPublicSiteResponse => {
       { time: "7:00 PM", title: "Recognition", place: "Main stage" },
       { time: "8:00 PM", title: "Entertainment", place: "Main stage" },
       { time: "9:00 PM", title: "Grand raffle", place: "Main stage" },
-    ],
-    news: [
-      { id: "1", tag: "IMPORTANT", title: "Verify your payment early", date: "2027-04-02", excerpt: "Send your reference number and proof before 30 Apr so your QR pass is ready." },
-      { id: "2", tag: "REGISTRATION", title: "1,000 Petreans are coming home", date: "2027-03-28", excerpt: "Is your batch on the leaderboard yet?" },
-      { id: "3", tag: "PROGRAM", title: "The program is out", date: "2027-03-20", excerpt: "Dinner, recognition, live music and the grand raffle. See the full night." },
     ],
     sponsors: Array.from({ length: 6 }, (_, i) => ({ id: String(i + 1), name: `Sponsor ${i + 1}` })),
     batches: Array.from({ length: 50 }, (_, i) => 2024 - i),
@@ -196,6 +192,8 @@ const SIGNED_OUT = () => mockError(401, "Your sign-in link has expired. Ask for 
 
 export const mockPublicApi = {
   getSite: () => mockResponse(site()),
+
+  ...mockAnnouncementsApi,
 
   checkDuplicate: ({ email }: IDuplicateCheckRequest): Promise<IDuplicateCheckResponse> =>
     mockResponse({ possibleDuplicate: !!findByEmail(email) }),

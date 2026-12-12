@@ -16,6 +16,11 @@ import type {
   IRegistrationSubmitResponse,
   ISignInLinkResponse,
 } from "../../models/data/public/registration.response";
+import type {
+  IAnnouncementListResponse,
+  IAnnouncementResponse,
+  IAnnouncementSummaryResponse,
+} from "../../models/data/public/announcement.response";
 import type { IPublicSiteResponse } from "../../models/data/public/site.response";
 import { myRegistrationRecordPath } from "../../routes/common/main.route";
 import { callRpc, publicFileUrl, registrantClient, toApiError } from "../../utils/supabase.utils";
@@ -51,6 +56,12 @@ const toPayment = (payment: IPaymentReportRequest) => ({
   proofPath: payment.receiptPath,
 });
 
+/** Cover images are stored as "bucket/path". */
+const withCover = <T extends IAnnouncementSummaryResponse>(item: T): T => ({
+  ...item,
+  coverUrl: publicFileUrl(item.coverUrl),
+});
+
 export const supabasePublicApi = {
   getSite: async (): Promise<IPublicSiteResponse> => {
     const site = await callRpc<IPublicSiteResponse>(registrantClient(), "public_site");
@@ -60,9 +71,18 @@ export const supabasePublicApi = {
       // The hero shows the host batch with its logo, so without one it's left out.
       host: site.host && hostLogo ? { ...site.host, logoUrl: hostLogo } : undefined,
       payTo: site.payTo.map((p) => ({ ...p, imageUrl: publicFileUrl(p.imageUrl) })),
-      news: site.news.map((n) => ({ ...n, imageUrl: publicFileUrl(n.imageUrl) })),
       sponsors: site.sponsors.map((s) => ({ ...s, logoUrl: publicFileUrl(s.logoUrl) })),
     };
+  },
+
+  getAnnouncements: async (): Promise<IAnnouncementListResponse> => {
+    const list = await callRpc<IAnnouncementListResponse>(registrantClient(), "public_announcements");
+    return { ...list, items: list.items.map(withCover) };
+  },
+
+  getAnnouncement: async (slug: string): Promise<IAnnouncementResponse> => {
+    const item = await callRpc<IAnnouncementResponse>(registrantClient(), "public_announcement", { p_slug: slug });
+    return { ...withCover(item), more: item.more.map(withCover) };
   },
 
   checkDuplicate: ({ eventId, email }: IDuplicateCheckRequest) =>

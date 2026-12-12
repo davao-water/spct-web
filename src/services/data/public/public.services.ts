@@ -10,6 +10,10 @@ import type {
   IRegistrationSubmitResponse,
   ISignInLinkResponse,
 } from "../../../models/data/public/registration.response";
+import type {
+  IAnnouncementListResponse,
+  IAnnouncementResponse,
+} from "../../../models/data/public/announcement.response";
 import type { IPublicSiteResponse } from "../../../models/data/public/site.response";
 import { hasSignInLinkInUrl, isSupabaseConfigured } from "../../../utils/supabase.utils";
 import { mockPublicApi } from "../../mock/mock.public";
@@ -24,6 +28,12 @@ const api = isSupabaseConfigured ? supabasePublicApi : mockPublicApi;
 
 const PublicServices = {
   getSite: (): Promise<IPublicSiteResponse> => api.getSite(),
+
+  /** Published announcements, newest first, with the categories to filter by. */
+  getAnnouncements: (): Promise<IAnnouncementListResponse> => api.getAnnouncements(),
+
+  /** One published announcement by its slug; 404 when there is none. */
+  getAnnouncement: (slug: string): Promise<IAnnouncementResponse> => api.getAnnouncement(slug),
 
   checkDuplicate: (request: IDuplicateCheckRequest): Promise<IDuplicateCheckResponse> =>
     api.checkDuplicate(request),

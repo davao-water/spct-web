@@ -12,7 +12,7 @@ import { container } from "../../../styles/public/public.css";
 
 /** The public home page before the event: hero, countdown, batches, program, news, sponsors. */
 const Home = () => {
-  const { view, isLoading } = useHomePage();
+  const { view, news, isLoading } = useHomePage();
 
   if (!view) {
     return (
@@ -32,7 +32,7 @@ const Home = () => {
       <HomeCountdown view={view} />
       <HomeBatchesProgram view={view} />
       <HomeNight view={view} />
-      <HomeNews view={view} />
+      <HomeNews news={news} />
       <HomeSponsors view={view} />
       <HomeRegisterCta view={view} />
     </>
