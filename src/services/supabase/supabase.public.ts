@@ -21,7 +21,11 @@ import type {
   IAnnouncementResponse,
   IAnnouncementSummaryResponse,
 } from "../../models/data/public/announcement.response";
+import type { IBatchRankingResponse } from "../../models/data/public/batches.response";
+import type { IFaqTopicResponse } from "../../models/data/public/faqs.response";
+import type { IProgramResponse } from "../../models/data/public/program.response";
 import type { IPublicSiteResponse } from "../../models/data/public/site.response";
+import type { ISponsorTierResponse } from "../../models/data/public/sponsors.response";
 import { myRegistrationRecordPath } from "../../routes/common/main.route";
 import { callRpc, publicFileUrl, registrantClient, toApiError } from "../../utils/supabase.utils";
 
@@ -74,6 +78,22 @@ export const supabasePublicApi = {
       sponsors: site.sponsors.map((s) => ({ ...s, logoUrl: publicFileUrl(s.logoUrl) })),
     };
   },
+
+  // The info pages: supabase/07_public_pages.sql.
+  getProgram: (): Promise<IProgramResponse> => callRpc<IProgramResponse>(registrantClient(), "public_program"),
+
+  getBatchRanking: (): Promise<IBatchRankingResponse> =>
+    callRpc<IBatchRankingResponse>(registrantClient(), "public_batch_ranking"),
+
+  getSponsors: async (): Promise<ISponsorTierResponse[]> => {
+    const tiers = await callRpc<ISponsorTierResponse[]>(registrantClient(), "public_sponsors");
+    return tiers.map((tier) => ({
+      ...tier,
+      sponsors: tier.sponsors.map((s) => ({ ...s, logoUrl: publicFileUrl(s.logoUrl) })),
+    }));
+  },
+
+  getFaqs: (): Promise<IFaqTopicResponse[]> => callRpc<IFaqTopicResponse[]>(registrantClient(), "public_faqs"),
 
   getAnnouncements: async (): Promise<IAnnouncementListResponse> => {
     const list = await callRpc<IAnnouncementListResponse>(registrantClient(), "public_announcements");

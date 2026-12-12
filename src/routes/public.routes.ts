@@ -3,6 +3,11 @@ import type { IRoute } from "../models/common/route.model";
 import PublicLayout from "../layouts/PublicLayout";
 import RegisterLayout from "../layouts/RegisterLayout";
 import Home from "../pages/public/home/Home";
+import Homecoming from "../pages/public/homecoming/Homecoming";
+import Program from "../pages/public/program/Program";
+import Batches from "../pages/public/batches/Batches";
+import Sponsors from "../pages/public/sponsors/Sponsors";
+import Faqs from "../pages/public/faqs/Faqs";
 import RegisterAbout from "../pages/public/register/RegisterAbout";
 import RegisterYears from "../pages/public/register/RegisterYears";
 import RegisterComing from "../pages/public/register/RegisterComing";
@@ -41,13 +46,13 @@ export const publicRoutes: IRoute[] = [
     Component: PublicLayout,
     children: [
       { index: true, Component: Home },
-      { path: "homecoming", Component: createPublicPlaceholder("Homecoming") },
-      { path: "program", Component: createPublicPlaceholder("Program") },
-      { path: "batches", Component: createPublicPlaceholder("Batches") },
+      { path: "homecoming", Component: Homecoming },
+      { path: "program", Component: Program },
+      { path: "batches", Component: Batches },
       { path: "announcements", Component: Announcements },
       { path: "announcements/:slug", Component: Article },
-      { path: "sponsors", Component: createPublicPlaceholder("Sponsors") },
-      { path: "faqs", Component: createPublicPlaceholder("FAQs") },
+      { path: "sponsors", Component: Sponsors },
+      { path: "faqs", Component: Faqs },
       { path: "contact", Component: createPublicPlaceholder("Contact") },
       { path: "privacy", Component: createPublicPlaceholder("Privacy Notice") },
       { path: "terms", Component: createPublicPlaceholder("Event Terms") },

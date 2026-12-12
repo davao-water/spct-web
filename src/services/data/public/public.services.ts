@@ -14,7 +14,11 @@ import type {
   IAnnouncementListResponse,
   IAnnouncementResponse,
 } from "../../../models/data/public/announcement.response";
+import type { IBatchRankingResponse } from "../../../models/data/public/batches.response";
+import type { IFaqTopicResponse } from "../../../models/data/public/faqs.response";
+import type { IProgramResponse } from "../../../models/data/public/program.response";
 import type { IPublicSiteResponse } from "../../../models/data/public/site.response";
+import type { ISponsorTierResponse } from "../../../models/data/public/sponsors.response";
 import { hasSignInLinkInUrl, isSupabaseConfigured } from "../../../utils/supabase.utils";
 import { mockPublicApi } from "../../mock/mock.public";
 import { supabasePublicApi } from "../../supabase/supabase.public";
@@ -28,6 +32,18 @@ const api = isSupabaseConfigured ? supabasePublicApi : mockPublicApi;
 
 const PublicServices = {
   getSite: (): Promise<IPublicSiteResponse> => api.getSite(),
+
+  /** The event-day timeline, with each item’s live status. */
+  getProgram: (): Promise<IProgramResponse> => api.getProgram(),
+
+  /** Registrations and confirmed payments per batch, most first. */
+  getBatchRanking: (): Promise<IBatchRankingResponse> => api.getBatchRanking(),
+
+  /** Visible sponsors by tier, top tier first. */
+  getSponsors: (): Promise<ISponsorTierResponse[]> => api.getSponsors(),
+
+  /** Published questions by topic. */
+  getFaqs: (): Promise<IFaqTopicResponse[]> => api.getFaqs(),
 
   /** Published announcements, newest first, with the categories to filter by. */
   getAnnouncements: (): Promise<IAnnouncementListResponse> => api.getAnnouncements(),

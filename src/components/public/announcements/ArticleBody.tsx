@@ -1,37 +1,15 @@
-import { Fragment } from "react";
 import { LuCreditCard } from "react-icons/lu";
-import { Link } from "react-router";
-import type { IInline, IMarkdownBlock } from "../../../utils/markdown.utils";
+import type { IMarkdownBlock } from "../../../utils/markdown.utils";
 import * as styles from "../../../styles/public/announcements.css";
 import BannerHeading from "../common/BannerHeading";
-
-const Inline = ({ parts }: { parts: IInline[] }) => (
-  <>
-    {parts.map((part, i) => {
-      if (part.kind === "bold") return <strong key={i}>{part.text}</strong>;
-      if (part.kind === "text") return <Fragment key={i}>{part.text}</Fragment>;
-      if (part.href.startsWith("/"))
-        return (
-          <Link key={i} to={part.href}>
-            {part.text}
-          </Link>
-        );
-      const external = /^https?:/i.test(part.href);
-      return (
-        <a key={i} href={part.href} {...(external && { target: "_blank", rel: "noopener noreferrer" })}>
-          {part.text}
-        </a>
-      );
-    })}
-  </>
-);
+import InlineText from "../common/InlineText";
 
 const Block = ({ block, lead }: { block: IMarkdownBlock; lead: boolean }) => {
   switch (block.kind) {
     case "paragraph":
       return (
         <p className={lead ? styles.lead : styles.paragraph}>
-          <Inline parts={block.inline} />
+          <InlineText parts={block.inline} />
         </p>
       );
     case "heading":
@@ -47,7 +25,7 @@ const Block = ({ block, lead }: { block: IMarkdownBlock; lead: boolean }) => {
                 {i + 1}
               </span>
               <span>
-                <Inline parts={item} />
+                <InlineText parts={item} />
               </span>
             </li>
           ))}
@@ -58,7 +36,7 @@ const Block = ({ block, lead }: { block: IMarkdownBlock; lead: boolean }) => {
         <ul className={styles.bullets}>
           {block.items.map((item, i) => (
             <li key={i}>
-              <Inline parts={item} />
+              <InlineText parts={item} />
             </li>
           ))}
         </ul>
@@ -70,7 +48,7 @@ const Block = ({ block, lead }: { block: IMarkdownBlock; lead: boolean }) => {
             <LuCreditCard />
           </span>
           <span>
-            <Inline parts={block.inline} />
+            <InlineText parts={block.inline} />
           </span>
         </aside>
       );

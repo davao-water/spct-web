@@ -32,6 +32,7 @@ import {
   type IMockRegistrant,
 } from "./mock.db";
 import { mockAnnouncementsApi } from "./mock.announcements";
+import { mockPagesApi, PROGRAM, SPONSORS } from "./mock.pages";
 import { mockError, mockResponse } from "./mock.utils";
 
 const TYPES: IRegistrationTypeResponse[] = [
@@ -80,15 +81,8 @@ const site = (): IPublicSiteResponse => {
       .map(([batch, alumni]) => ({ batch, alumni }))
       .sort((a, b) => b.alumni - a.alumni)
       .slice(0, 3),
-    program: [
-      { time: "3:00 PM", title: "Registration and check-in", place: "Gym main entrance" },
-      { time: "5:00 PM", title: "Opening program", place: "Main stage" },
-      { time: "6:00 PM", title: "Dinner and fellowship", place: "Gymnasium floor" },
-      { time: "7:00 PM", title: "Recognition", place: "Main stage" },
-      { time: "8:00 PM", title: "Entertainment", place: "Main stage" },
-      { time: "9:00 PM", title: "Grand raffle", place: "Main stage" },
-    ],
-    sponsors: Array.from({ length: 6 }, (_, i) => ({ id: String(i + 1), name: `Sponsor ${i + 1}` })),
+    program: PROGRAM.filter((item) => item.status !== "cancelled").map(({ time, title, place }) => ({ time, title, place })),
+    sponsors: SPONSORS.flatMap((tier) => tier.sponsors).map(({ id, name, logoUrl }) => ({ id, name, logoUrl })),
     batches: Array.from({ length: 50 }, (_, i) => 2024 - i),
   };
 };
@@ -194,6 +188,8 @@ export const mockPublicApi = {
   getSite: () => mockResponse(site()),
 
   ...mockAnnouncementsApi,
+
+  ...mockPagesApi,
 
   checkDuplicate: ({ email }: IDuplicateCheckRequest): Promise<IDuplicateCheckResponse> =>
     mockResponse({ possibleDuplicate: !!findByEmail(email) }),

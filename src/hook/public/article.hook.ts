@@ -1,9 +1,9 @@
 import { useMemo } from "react";
 import { useParams } from "react-router";
-import { useToast } from "../../store/common/toast.store";
 import { parseMarkdown, readingMinutes } from "../../utils/markdown.utils";
 import { useAnnouncement } from "../data/public/announcement.hook";
 import { toCardView } from "./announcements.hook";
+import { useShare } from "./share.hook";
 
 const isNotFound = (error: unknown) =>
   typeof error === "object" && error !== null && "status" in error && error.status === 404;
@@ -12,7 +12,7 @@ const isNotFound = (error: unknown) =>
 export const useArticlePage = () => {
   const { slug } = useParams();
   const { data, isLoading, error } = useAnnouncement(slug);
-  const toast = useToast();
+  const shareTools = useShare();
 
   const view = useMemo(() => {
     if (!data) return undefined;
@@ -24,26 +24,10 @@ export const useArticlePage = () => {
     };
   }, [data]);
 
-  const copyLink = async () => {
-    try {
-      await navigator.clipboard.writeText(window.location.href);
-      toast("Link copied");
-    } catch {
-      toast("Couldn’t copy the link. Copy it from the address bar.");
-    }
-  };
-
-  /** The phone's share sheet where there is one; elsewhere, copy the link. */
-  const share = async () => {
-    if (!data || typeof navigator.share !== "function") return copyLink();
-    try {
-      await navigator.share({ title: data.title, text: data.summary || undefined, url: window.location.href });
-    } catch (shareError) {
-      // Closing the share sheet isn't a failure.
-      if (shareError instanceof DOMException && shareError.name === "AbortError") return;
-      await copyLink();
-    }
-  };
+  const here = () => window.location.href;
+  const copyLink = () => shareTools.copyLink(here());
+  const share = () =>
+    data ? shareTools.share({ title: data.title, text: data.summary || undefined, url: here() }) : copyLink();
 
   return { view, isLoading, notFound: isNotFound(error), failed: !!error && !isNotFound(error), share, copyLink };
 };

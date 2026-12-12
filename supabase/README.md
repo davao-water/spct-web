@@ -11,11 +11,12 @@ CMS, attendance, payments and raffle. Built from the admin screens in the "SPCT 
 - `04_upgrade_sample_data.sql`: sample rows for the new tables, to go with 03
 - `05_frontend_api.sql`: **what the spct-web app calls.** Run it on every database (new or upgraded). Safe to run again.
 - `06_public_announcements.sql`: the Announcements page and each announcement's own page (`public_announcements`, `public_announcement`). Also moves the sample announcements to October–November 2026 so they show, and matches the dates they mention to the event's. Run it after `05`. Safe to run again.
+- `07_public_pages.sql`: the Program, Batches, Sponsors and FAQs pages (`public_program`, `public_batch_ranking`, `public_sponsors`, `public_faqs`). Also gives the sample program items their details and, until the event, sets them back to upcoming. Run it after `06`. Safe to run again.
 
 ## Connect the app (spct-web)
 The app uses Supabase when `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` are set, and its built-in sample data when they aren't.
 
-1. **Database:** run `05_frontend_api.sql` and then `06_public_announcements.sql` in the SQL Editor (after `01` + `02`, or after `03` + `04` on the database you already had). It adds the columns the screens show, registrant sessions, staff notifications, the Storage buckets and their rules, and the functions the app calls. Your data is kept.
+1. **Database:** run `05_frontend_api.sql`, then `06_public_announcements.sql`, then `07_public_pages.sql` in the SQL Editor (after `01` + `02`, or after `03` + `04` on the database you already had). It adds the columns the screens show, registrant sessions, staff notifications, the Storage buckets and their rules, and the functions the app calls. Your data is kept.
 2. **Keys:** Project Settings → API. Copy the Project URL and the `anon` public key into the app's `.env.development` (or `.env.production`):
    ```
    VITE_SUPABASE_URL=https://<project>.supabase.co
@@ -43,7 +44,7 @@ Each file runs as one transaction: if anything fails, nothing is changed.
 2. Load the data, either way:
    - **CSV**: Table Editor → open the table → **Insert → Import data from CSV** → pick the matching file. Go in number order (01 → 31) so linked rows exist first.
    - **SQL** (faster): paste `02_seed_data.sql` into the SQL Editor → Run.
-3. Run `05_frontend_api.sql` and `06_public_announcements.sql`, then follow **Connect the app** below.
+3. Run `05_frontend_api.sql`, `06_public_announcements.sql` and `07_public_pages.sql`, then follow **Connect the app** below.
 
 Empty CSV cells import as NULL. Times are Philippine time (`+08`).
 
