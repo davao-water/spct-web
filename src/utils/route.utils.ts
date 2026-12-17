@@ -86,3 +86,14 @@ export const buildFullPaths = (
     return newRoute;
   });
 };
+/**
+ * Drops the routes (and tabs) whose `permissions` the staff member holds none
+ * of. Routes without `permissions` stay. Used for the sider and the tabs only:
+ * the server refuses the data anyway.
+ */
+export const filterRoutesByPermission = (routes: IRoute[], permissions: readonly string[]): IRoute[] =>
+  routes
+    .filter((route) => !route.permissions || route.permissions.some((p) => permissions.includes(p)))
+    .map((route) =>
+      route.children ? ({ ...route, children: filterRoutesByPermission(route.children, permissions) } as IRoute) : route,
+    );

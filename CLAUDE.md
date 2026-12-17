@@ -9,6 +9,16 @@ SPCT Grand Alumni Homecoming 2027, built from the "SPCT Alumni Homecoming — UI
 - **Staff app** at `/spct/alumni/admin/` — registrants, payment verification, check-in, raffle, CMS, reports, settings. Every section is built: the dashboard; Registrants (All registrants, a registrant's record, Guests, Batches); Payments (to verify / all, record, waive, refund); Check-In Station (Live monitor, Attendance); Raffle Control (Draw session, Prizes; the pick happens on the server, and check-in and one prize per person are always on); the CMS (Homepage, Announcements list + editor at `cms/announcements/<id|new>`, Program, Sponsors, FAQs, Gallery); Reports (Registrations, Payments, Attendance, Raffle, Exports — CSV only, every export audited); and System Settings (Event, Registration, Team, Roles, Audit log, Events; nobody can lock everyone out of settings).
  React 19 + TypeScript + Vite SPA; Ant Design v5 for UI, TanStack Query for data, Zustand for shared state, vanilla-extract for styling. Served at `/spct/alumni/` on the portal host; the DCWD portal (`/apps`) signs users in.
 
+## Version 2 (branch `v2`)
+
+`v2` implements the SPCT Claude Development Kit v2 (free admission; a contact registers classmates; one QR pass per person; merchandise with offline payments later). **PROGRESS.md is the source of truth for v2 status, decisions, deviations and setup.** The v1 notes below still describe the parts v2 hasn't replaced (content pages, the v1 admin pages that are no longer routed).
+
+- **Never** reach the database from the browser. The browser calls the same-origin gateway (`/api/v1/events/<slug>/…`, client `src/utils/spct.http.utils.ts`, services `src/services/data/spct/`, hooks `src/hook/data/spct/spct.hook.ts`). The gateway (`server/gateway/gateway.ts`; Vercel: `api/v1/[...path].ts`; dev: Vite middleware → `server/dev/local.ts`) handles CSRF, origin, size and cookies, and forwards a signed envelope to the Edge API.
+- Business rules live only in `supabase/functions/_shared/spct/` (handlers per area, `router.ts` lists the operations from the kit's openapi.yaml). Plain TypeScript with `.ts` import extensions and WebCrypto, so it runs in Deno (`supabase/functions/spct-api/index.ts`) and Node. Every handler: check the session and permission, then `once()` for writes (Idempotency-Key), audit, and keep mail for after the commit.
+- Database: the kit's migration in `supabase/migrations/` (private schema `spct_private`, role `spct_runtime`, event-scoped RLS) plus our numbered additions. Add a new migration file; never edit an applied one. Every query schema-qualified and parameterised.
+- `npm run dev` with no env runs the API in-process on PGlite (`.tmp/pglite`, generated keys, rehearsal sign-in, captured mail). Delete `.tmp/pglite` and `.tmp/dev-keys.json` to reset. Only one dev server may use `.tmp/pglite` at a time.
+- API tests: `npx vitest run server` (PGlite runs the real migration). Concurrency needs a real Postgres.
+
 ## Commands
 
 - `npm run dev` — dev server; public site at `http://localhost:5173/spct/alumni/`, staff app at `/spct/alumni/admin` (or `/spct/alumni/auth?token=<token>` to sign in through the portal)

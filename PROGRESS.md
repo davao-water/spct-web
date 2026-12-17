@@ -1,0 +1,85 @@
+# SPCT portal v2 — progress
+
+Branch `v2`. Implements the SPCT Claude Development Kit v2 (revision 2). `main` stays v1 (paid registration).
+
+## Status
+
+**Milestone A — registration to gate: built locally; cloud run pending.**
+The domain API and its database rules are complete for milestone A and pass their acceptance tests on the kit's migration in PGlite (real Postgres in WebAssembly). The public and staff screens are being built on top of it (see "Screens"). Nothing is deployed; no real email is sent; payments stay off.
+
+## Stack mapping (kit → this repository)
+
+The kit allows keeping an existing stack "where practical" with the mapping documented. Decided with the organizer's developer on 2026-12-17:
+
+| Kit recommends | Here | Why |
+|---|---|---|
+| Next.js App Router on Vercel | The existing Vite + React 19 + Ant Design SPA on Vercel | The approved public design and admin already exist in it. |
+| Next.js route handlers as the same-origin gateway | `api/v1/[...path].ts` (Vercel Node function) running `server/gateway/gateway.ts`; the same handler behind Vite in development (`server/dev/local.ts`) | Same responsibilities: guest session, CSRF, origin and size checks, HttpOnly cookies, signed forwarding. No business rules. |
+| Supabase Edge Function for the domain API | `supabase/functions/spct-api/index.ts` (Deno), logic in `supabase/functions/_shared/spct/` (plain TypeScript, WebCrypto, no Deno-only APIs) | The same code runs in Node for tests and local development. |
+| Local Supabase (Docker) | A separate cloud Supabase project for development, synthetic data only (explicitly approved); plus PGlite for tests and offline rehearsal | No Docker, Supabase CLI, Python or psql on the development machine. |
+| SSR first response sets the CSRF token | `GET /api/v1/session` sets the guest cookie and returns the CSRF token | A static SPA has no server-rendered first response. |
+| One `spct_session` cookie | `spct_session` (organizer) and `spct_staff` (staff), both HttpOnly, SameSite=Strict, Path=/api | A staff member who is also a registrant keeps both sessions apart. |
+
+## Security model as built
+
+- All tables stay in `spct_private` (the kit's migration, unchanged in `supabase/migrations/20261216000100_spct.sql`). The browser never talks to the database or the Edge Function; the publishable key only serves staff sign-in.
+- Gateway → Edge: HMAC-SHA256 envelope over method, route, timestamp, nonce, request id, body digest and caller context. ±60 s window; nonces are single-use (stored in `requests`). Unsigned, forged, tampered and stale requests get 401. The function is deployed with `--no-verify-jwt`; the envelope is its authentication.
+- Each transaction: `SET LOCAL ROLE spct_runtime` → `resolve_event(slug)` → `set_config('spct.event_id', …, true)`; every query schema-qualified and parameterised; RLS limits rows to the event; handlers then check permissions from `assignments` + `role_permissions`, re-read on every request.
+- Contact email/phone and pass tokens are AES-256-GCM encrypted with key versions, bound to event/table/row/column; equality lookups use HMAC digests (`email_key`, `token_hash`, session and code hashes).
+- Staff: Supabase Auth JWT verified (signature via JWKS, issuer, audience, expiry) and `aal2` required before a session is issued; roles come only from the database; an invited row links to the login by email once.
+- Organizers: reference + email → single-use 6-digit code (10 min, 5 tries, 1 per minute, 3 per 15 min per group), same response whether or not the group exists.
+- Idempotency-Key on every write, scoped to event, verb, route and actor; identical retry returns the stored result; changed body → 422. Verify and login never replay a session.
+
+## Completed scenarios (automated, `npx vitest run server`)
+
+29 tests, all passing (2026-12-17):
+- 80 graduation years; 1947 and 2028 refused; 1948 and 2027 accepted.
+- Self only, self plus classmates, classmates only (the Workflows.md example: 1 group, 2 attendees, 2 passes, 0 admissions, no invoice).
+- Empty submission and more than 10 classmates refused; accents, compound surnames and suffixes kept; unknown fields refused.
+- Retried submission returns the same reference; same key with a changed body refused.
+- Similar name → review, no pass, nothing about the other record disclosed.
+- Draft event refuses registration.
+- Code request answers identically for unknown groups; wrong, expired and used codes refused; locked after five wrong tries; logout ends access; organizer sees only their group (another group's attendee → 404); classmate limit enforced on later additions.
+- Pass reissue invalidates the old QR without changing headcount.
+- Two gates scanning one pass: one admission, the second gets the original arrival; void with reason, readmit, history kept, batch present counts once.
+- Walk-in with no email, registered and admitted in one transaction; a likely duplicate walk-in is not admitted until marked distinct.
+- MFA required; unknown accounts refused; invited account linked on first login; permissions enforced server-side; contact details masked without `contact`; batch coordinator limited to their year and to names; a second event's ids and sessions don't work in the first; replayed envelopes refused.
+- Gateway: CSRF and origin required for writes; cookies HttpOnly/Secure/SameSite=Strict; logout clears; oversized bodies refused before forwarding.
+
+## Not yet verified (commands not run)
+
+- **Concurrency on real Postgres.** PGlite has one connection, so the two-gate race and concurrent classmate additions ran serialised. The code locks the attendee/group row and the partial unique indexes back it up, but the kit's two-connection barrier tests still need the cloud project.
+- **`tests/supabase.sql`, `tests/check.py`, `tests/contract.py`** from the kit: need psql/Python, not installed.
+- **Edge Function deploy and the Vercel function**: written, not deployed (no authorization yet). `spct-api/index.ts` is type-checked only through its shared modules; its `npm:` imports are Deno-only.
+- **Supabase pooler with the custom `spct_api` login**: expected to work (Supavisor accepts database roles), untested.
+
+## Local start and reset
+
+```sh
+npm install
+npm run dev            # http://localhost:5173/spct/alumni/ — local PGlite rehearsal when no env is set
+npx vitest run server  # the API acceptance tests
+```
+
+The rehearsal keeps its database in `.tmp/pglite` and its generated keys in `.tmp/dev-keys.json` (git-ignored). It opens the event, adds a rehearsal administrator and 60 synthetic registrations. Captured emails (the access codes) show in the app's "Rehearsal only" box. Reset: stop the dev server, delete `.tmp/pglite` and `.tmp/dev-keys.json`.
+
+## Cloud development project (pending: needs the project)
+
+1. Create a new, separate Supabase project (not the v1 one). Authentication → turn off public sign-ups, turn on TOTP MFA.
+2. SQL Editor: run `supabase/migrations/20261216000100_spct.sql`, then `20261217000100_mail_capture.sql`, each once.
+3. `node scripts/spct-keys.ts` → keep the output in `.env.development.local` (git-ignored). Put the password into `supabase/setup/runtime_login.sql` and run it once.
+4. `.env.development.local`: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (publishable), `SUPABASE_URL`, `SPCT_POOL_URL=postgresql://spct_api.<ref>:<password>@<pooler-host>:6543/postgres`, the three keys, `SPCT_MAIL_MODE=capture`, `SPCT_DEV_TOOLS=true`, and `SPCT_OWNER_URL` for the owner script only.
+5. `node --env-file=.env.development.local scripts/spct-admin.ts invite you@example.org "Your Name"`, then invite the same email under Authentication → Users. `… spct-admin.ts rehearsal on` opens the event for a rehearsal.
+6. `npm run dev` now uses the cloud database (Edge code in-process). Deploying the Edge Function (`npx supabase functions deploy spct-api --no-verify-jwt`, secrets via `npx supabase secrets set`) and Vercel needs separate approval.
+
+## Design deviations
+
+- Registration has four steps for now: the reference's Merchandise step belongs to milestone B.
+- Passes are shown after the emailed code is entered (the kit's "require email verification before revealing passes"), not straight after submitting.
+- Duplicate merge is not built: staff can mark a pair distinct; "merge" answers 501 rather than half-merging.
+- Contact edits (`editMyContact`) are not built: changing the email needs verification of the new address first.
+- Mail: only `capture` exists; `sandbox`/`live` refuse to send. No outbox worker yet (the access code is an immediate transactional message, sent after commit).
+
+## Next
+
+Finish milestone A on the cloud project (concurrency tests, deploy rehearsal), then milestone B (merchandise, offline collections, releases).

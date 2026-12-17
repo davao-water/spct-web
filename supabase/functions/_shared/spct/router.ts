@@ -1,0 +1,118 @@
+import type { Ctx, Reply } from "./context.ts";
+import { inEvent } from "./db.ts";
+import { ApiError } from "./errors.ts";
+import { addClassmate, cancelMyAttendee, getMyPass, getMyRegistration } from "./handlers/mine.ts";
+import { logout, requestCode, verifyCode } from "./handlers/access.ts";
+import { checkIn, listAttendance, undoCheckIn, walkIn } from "./handlers/attendance.ts";
+import { batchTotals, eventHome } from "./handlers/public.ts";
+import { registerGroup, staffRegistration } from "./handlers/registration.ts";
+import {
+  attendeeDetails, dashboard, devLogin, devMail, listAttendees, listDuplicates, listStations, login, reissuePass,
+  resolveDuplicates, staffProfile,
+} from "./handlers/staff.ts";
+import type { ApiRequest, Handler, HandlerResult } from "./handlers/types.ts";
+
+interface Route {
+  method: string;
+  pattern: RegExp;
+  keys: string[];
+  handler: Handler;
+}
+
+function route(method: string, path: string, handler: Handler): Route {
+  const keys: string[] = [];
+  const source = path.replace(/\{(\w+)\}/g, (_, key: string) => {
+    keys.push(key);
+    return "([^/]+)";
+  });
+  return { method, pattern: new RegExp(`^${source}$`), keys, handler };
+}
+
+// The milestone A operations from openapi.yaml. Each handler checks its own access.
+const ROUTES: Route[] = [
+  route("GET", "/events/{event}/public", eventHome),
+  route("GET", "/events/{event}/public/batches", batchTotals),
+  route("POST", "/events/{event}/registrations", registerGroup),
+  route("POST", "/events/{event}/access/request", requestCode),
+  route("POST", "/events/{event}/access/verify", verifyCode),
+  route("GET", "/events/{event}/mine", getMyRegistration),
+  route("POST", "/events/{event}/mine/classmates", addClassmate),
+  route("POST", "/events/{event}/mine/attendees/{id}/cancel", cancelMyAttendee),
+  route("GET", "/events/{event}/mine/attendees/{id}/pass", getMyPass),
+  route("POST", "/events/{event}/staff/login", login),
+  route("POST", "/events/{event}/logout", logout),
+  route("GET", "/events/{event}/profile", staffProfile),
+  route("GET", "/events/{event}/dashboard", dashboard),
+  route("GET", "/events/{event}/attendees", listAttendees),
+  route("POST", "/events/{event}/attendees", staffRegistration),
+  route("GET", "/events/{event}/attendees/{id}", attendeeDetails),
+  route("POST", "/events/{event}/attendees/{id}/passes", reissuePass),
+  route("GET", "/events/{event}/duplicates", listDuplicates),
+  route("POST", "/events/{event}/duplicates/{id}/resolve", resolveDuplicates),
+  route("POST", "/events/{event}/walk-ins", walkIn),
+  route("POST", "/events/{event}/attendance", checkIn),
+  route("GET", "/events/{event}/attendance", listAttendance),
+  route("POST", "/events/{event}/attendance/{id}/void", undoCheckIn),
+  route("GET", "/events/{event}/stations", listStations),
+  // Local development only; both refuse unless the server runs with SPCT_DEV_TOOLS.
+  route("POST", "/events/{event}/dev/login", devLogin),
+  route("GET", "/events/{event}/dev/mail", devMail),
+];
+
+export interface RouterInput {
+  method: string;
+  /** Path after /api/v1, with or without a query string. */
+  url: string;
+  body: unknown;
+  /** Unique per signed request; a reused one is refused. */
+  nonce: string;
+}
+
+const errorBody = (ctx: Ctx, code: string, message: string, fields?: Record<string, string>) => ({
+  code,
+  message,
+  requestId: ctx.requestId,
+  ...(fields ? { fields } : {}),
+});
+
+/** Matches the route, runs it in one event-scoped transaction, then runs after-commit work (mail). */
+export async function handle(ctx: Ctx, input: RouterInput): Promise<Reply> {
+  const [path, search = ""] = input.url.split("?");
+  const matches = ROUTES.filter((r) => r.pattern.test(path));
+  const found = matches.find((r) => r.method === input.method);
+  if (!found) {
+    return matches.length
+      ? { status: 405, body: errorBody(ctx, "method_not_allowed", "That method isn’t allowed here.") }
+      : { status: 404, body: errorBody(ctx, "not_found", "That address doesn’t exist.") };
+  }
+  const values = found.pattern.exec(path)!.slice(1).map(decodeURIComponent);
+  const params = Object.fromEntries(found.keys.map((k, i) => [k, values[i]]));
+  const req: ApiRequest = { method: input.method, path, params, query: new URLSearchParams(search), body: input.body };
+
+  let outcome: HandlerResult;
+  try {
+    outcome = await inEvent(ctx.db, params.event, async (scope) => {
+      const fresh = await scope.tx.query(
+        `insert into spct_private.requests (event_id, id, scope_key, request_key, body_hash, expires_at)
+         values ($1, $2, 'envelope', $3, '-', $4)
+         on conflict (event_id, scope_key, request_key) do nothing returning id`,
+        [scope.eventId, crypto.randomUUID(), input.nonce, new Date(ctx.now().getTime() + 5 * 60 * 1000).toISOString()],
+      );
+      if (!fresh.length) throw new ApiError(401, "replayed", "This request was already received.");
+      return found.handler(scope, ctx, req);
+    });
+  } catch (e) {
+    if (e instanceof ApiError) return { status: e.status, body: errorBody(ctx, e.code, e.message, e.fields) };
+    console.error(`spct ${ctx.requestId} ${input.method} ${found.pattern}`, e instanceof Error ? e.message : e);
+    return { status: 500, body: errorBody(ctx, "server_error", "Something went wrong. Try again.") };
+  }
+
+  for (const task of outcome.after ?? []) {
+    // The work is committed; a mail failure is logged, and the person can ask for the code again.
+    await task().catch((e) => console.error(`spct ${ctx.requestId} after-commit`, e instanceof Error ? e.message : e));
+  }
+  const body = outcome.status >= 400 && outcome.body && typeof outcome.body === "object"
+    ? { ...(outcome.body as object), requestId: ctx.requestId }
+    : outcome.body;
+  return { status: outcome.status, body, sessions: outcome.sessions };
+}

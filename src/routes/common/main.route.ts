@@ -29,6 +29,15 @@ export const cmsPath = `${adminPath}/cms`;
 export const reportsPath = `${adminPath}/reports`;
 export const settingsPath = `${adminPath}/settings`;
 
+// Version 2 (milestone A): registration to gate. The v1 sections above stay
+// for their unrouted pages.
+export const registrationsPath = `${adminPath}/registrations`;
+export const registrationsAllPath = `${registrationsPath}/all`;
+export const registrationsDuplicatesPath = `${registrationsPath}/duplicates`;
+export const adminBatchesPath = `${adminPath}/batches`;
+export const checkInStationPath = `${checkInPath}/station`;
+export const checkInArrivalsPath = `${checkInPath}/arrivals`;
+
 export const registrantDetailPath = (registrantId: string) =>
   `${registrantsPath}/${registrantId}`;
 export const registrantsAllPath = `${registrantsPath}/all`;
@@ -58,6 +67,11 @@ export const termsPath = `${appPath}/terms`;
 
 export const registerPath = `${appPath}/register`;
 export const registerConfirmedPath = `${registerPath}/confirmed`;
+// The v2 wizard's steps (register.steps.ts); the last shows the passes.
+export const registerDetailsPath = `${registerPath}/details`;
+export const registerClassmatesPath = `${registerPath}/classmates`;
+export const registerReviewPath = `${registerPath}/review`;
+export const registerPassesPath = `${registerPath}/passes`;
 
 export const myRegistrationPath = `${appPath}/my-registration`;
 export const myRegistrationRecordPath = `${myRegistrationPath}/record`;

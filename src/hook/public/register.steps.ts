@@ -1,4 +1,9 @@
-import { registerConfirmedPath, registerPath } from "../../routes/common/main.route";
+import {
+  registerClassmatesPath,
+  registerDetailsPath,
+  registerPassesPath,
+  registerReviewPath,
+} from "../../routes/common/main.route";
 
 export interface IRegisterStep {
   n: number;
@@ -12,24 +17,56 @@ export interface IRegisterStep {
   path: string;
 }
 
-const step = (n: number, key: string, label: string, title: string, helper: string): IRegisterStep => ({
-  n,
-  key,
-  label,
-  title,
-  helper,
-  path: key === "confirmed" ? registerConfirmedPath : `${registerPath}/${key}`,
-});
-
-/** The registration wizard, in order. Step 7 is the confirmation page. */
+/**
+ * The registration wizard, in order. The approved design also has a Merchandise step between
+ * Classmates and Review; it comes in a later milestone.
+ */
 export const REGISTER_STEPS: IRegisterStep[] = [
-  step(1, "about", "About you", "About you", "Tell us who you are. It takes about 5 minutes for all 7 steps."),
-  step(2, "years", "Your SPCT years", "Your SPCT years", "Which batch are you coming home with?"),
-  step(3, "coming", "How are you coming?", "How are you coming?", "Pick your registration type, shirt size and meal."),
-  step(4, "guests", "Guests", "Bringing anyone?", "Add the guests coming with you."),
-  step(5, "payment", "Payment", "Payment", "Pay, then add your reference number and proof."),
-  step(6, "review", "Review", "Looks right?", "Check your details, then agree and submit."),
-  step(7, "confirmed", "Confirmed", "You're registered", ""),
+  {
+    n: 1,
+    key: "details",
+    label: "Your details",
+    title: "Tell us about yourself",
+    helper: "No account needed. You can also register classmates without attending yourself.",
+    path: registerDetailsPath,
+  },
+  {
+    n: 2,
+    key: "classmates",
+    label: "Classmates",
+    title: "Who’s joining you?",
+    helper: "Only add classmates who agreed to attend.",
+    path: registerClassmatesPath,
+  },
+  {
+    n: 3,
+    key: "review",
+    label: "Review",
+    title: "Check your registration",
+    helper: "Make sure everything is right, then submit.",
+    path: registerReviewPath,
+  },
+  {
+    n: 4,
+    key: "passes",
+    label: "Passes",
+    title: "Your passes",
+    helper: "Everyone attending gets their own QR pass.",
+    path: registerPassesPath,
+  },
 ];
 
+export const PASSES_STEP = 4;
+
 export const stepPath = (n: number) => REGISTER_STEPS[n - 1].path;
+
+/** Which step asks for a field the server named: contact.* on 1, the list on 2, consent on 3. */
+export const stepOfField = (path: string) => {
+  if (path.startsWith("contact")) return 1;
+  if (path === "attending" || path.startsWith("classmates")) return 2;
+  return 3;
+};
+
+/** The server's field errors that belong to one step. */
+export const errorsForStep = (errors: Record<string, string>, step: number) =>
+  Object.fromEntries(Object.entries(errors).filter(([path]) => stepOfField(path) === step));

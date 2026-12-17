@@ -1,102 +1,77 @@
-import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
-import { PaymentMethodEnum } from "../../../enums/payment.method.enum";
-import type { IRegistrationTypeResponse } from "../../../models/data/public/site.response";
+import type { IPersonName } from "../../../models/data/spct/spct.common.model";
+import type { IRegistrationResponse } from "../../../models/data/spct/spct.public.response";
+import { create } from "../../common/reset.store";
 
-export interface IDraftGuest {
-  key: number;
-  name: string;
-  relationship?: string;
-  meal: string;
-  mobile?: string;
+export interface IDraftClassmate extends IPersonName {
+  /** Stable list key; never sent. */
+  key: string;
 }
 
 /** The registration form as it is filled in, step by step. */
 export interface IRegistrationDraft {
-  // 1 · About you
-  firstName: string;
-  middleName: string;
-  lastName: string;
-  suffix: string;
-  email: string;
-  countryCode: string;
-  mobile: string;
-  city: string;
-  country: string;
-  /** Set when they say the possible duplicate is a different person. */
-  duplicateDismissedFor: string;
-  /** The chosen photo's name; uploading it waits for the API. */
-  photoFileName: string;
-  // 2 · Your SPCT years
+  // 1 · Your details
+  first: string;
+  middle: string;
+  last: string;
+  maiden: string;
+  suffix?: string;
   batch?: number;
-  department: string;
-  program: string;
-  studentNo: string;
-  section: string;
-  nickname: string;
-  showOnBatch: boolean;
-  // 3 · How are you coming?
-  type: IRegistrationTypeResponse["id"];
-  shirtSize: string;
-  meal: string;
-  accessibility: string;
-  instructions: string;
-  // 4 · Guests
-  guests: IDraftGuest[];
-  // 5 · Payment
-  payLater: boolean;
-  method: PaymentMethodEnum;
-  reference: string;
-  /** ISO date. */
-  paidOn?: string;
-  amount?: number;
-  /** The chosen receipt's name. The file itself isn't kept across reloads. */
-  receiptFileName: string;
-  /** Where the receipt was uploaded; empty until it is. */
-  receiptPath: string;
+  city: string;
+  email: string;
+  phone: string;
+  /** Unanswered until they pick; the contact may register classmates without coming. */
+  attending?: boolean;
+  // 2 · Classmates
+  classmates: IDraftClassmate[];
+  // 3 · Review
+  authorized: boolean;
+  updates: boolean;
 }
 
 export const EMPTY_DRAFT: IRegistrationDraft = {
-  firstName: "",
-  middleName: "",
-  lastName: "",
-  suffix: "—",
-  email: "",
-  countryCode: "+63",
-  mobile: "",
+  first: "",
+  middle: "",
+  last: "",
+  maiden: "",
   city: "",
-  country: "Philippines",
-  duplicateDismissedFor: "",
-  photoFileName: "",
-  department: "High School",
-  program: "",
-  studentNo: "",
-  section: "",
-  nickname: "",
-  showOnBatch: true,
-  type: "guest",
-  shirtSize: "L",
-  meal: "Regular",
-  accessibility: "",
-  instructions: "",
-  guests: [],
-  payLater: false,
-  method: PaymentMethodEnum.GCash,
-  reference: "",
-  receiptFileName: "",
-  receiptPath: "",
+  email: "",
+  phone: "",
+  classmates: [],
+  authorized: false,
+  updates: false,
 };
+
+/** A submitted registration: what the passes step needs, kept so a reload doesn't lose it. */
+export interface IRegistrationDone extends IRegistrationResponse {
+  email: string;
+  batch: number;
+}
 
 type States = {
   draft: IRegistrationDraft;
   /** The furthest step finished (0 = none), so later steps can't be skipped to. */
   completed: number;
+  /** What the server said was wrong, by its field path ("contact.email", "classmates.2.last"). */
+  fieldErrors: Record<string, string>;
+  /**
+   * The submission's Idempotency-Key and the body it was sent with. A retry of the same body
+   * (after a dropped connection) reuses the key, so the group is created once.
+   */
+  pendingWrite?: { key: string; body: string };
+  done?: IRegistrationDone;
 };
 
 type Actions = {
   /** Saves a step's answers and marks it finished. */
   saveStep: (step: number, values: Partial<IRegistrationDraft>) => void;
   update: (values: Partial<IRegistrationDraft>) => void;
+  setFieldErrors: (fieldErrors: Record<string, string>) => void;
+  setPendingWrite: (pendingWrite?: { key: string; body: string }) => void;
+  /** The registration went through: clear the form, keep the acknowledgement. */
+  finish: (done: IRegistrationDone) => void;
+  /** A fresh code was requested for the same registration. */
+  setChallenge: (challengeId: string) => void;
   reset: () => void;
 };
 
@@ -109,14 +84,19 @@ export const useRegistrationDraftStore = create<States & Actions>()(
     (set) => ({
       draft: EMPTY_DRAFT,
       completed: 0,
+      fieldErrors: {},
       saveStep: (step, values) =>
         set((state) => ({
           draft: { ...state.draft, ...values },
           completed: Math.max(state.completed, step),
         })),
       update: (values) => set((state) => ({ draft: { ...state.draft, ...values } })),
-      reset: () => set(() => ({ draft: EMPTY_DRAFT, completed: 0 })),
+      setFieldErrors: (fieldErrors) => set(() => ({ fieldErrors })),
+      setPendingWrite: (pendingWrite) => set(() => ({ pendingWrite })),
+      finish: (done) => set(() => ({ draft: EMPTY_DRAFT, completed: 0, fieldErrors: {}, pendingWrite: undefined, done })),
+      setChallenge: (challengeId) => set((state) => (state.done ? { done: { ...state.done, challengeId } } : {})),
+      reset: () => set(() => ({ draft: EMPTY_DRAFT, completed: 0, fieldErrors: {}, pendingWrite: undefined, done: undefined })),
     }),
-    { name: "sa-registration-draft", storage: createJSONStorage(() => sessionStorage) },
+    { name: "sa-registration-v2", storage: createJSONStorage(() => sessionStorage) },
   ),
 );

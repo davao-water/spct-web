@@ -1,81 +1,102 @@
-import { Alert, Checkbox } from "antd";
-import { Link } from "react-router";
+import type { ReactNode } from "react";
+import { Checkbox } from "antd";
+import { LuTriangleAlert } from "react-icons/lu";
 import { WizardActions } from "../../../components/public/register/WizardParts";
-import { useRegisterReviewHook, type IConsent } from "../../../hook/public/register.review.hook";
-import { privacyPath, termsPath } from "../../../routes/common/main.route";
-import { PUBLIC_COLORS as C } from "../../../store/common/theme.store";
+import { useRegisterReviewHook } from "../../../hook/public/register.review.hook";
 import * as styles from "../../../styles/public/register.css";
-import { formatPeso } from "../../../utils/format.utils";
+import { personFullName } from "../../../utils/registration.utils";
 
-const CONSENTS: { key: IConsent; text: React.ReactNode }[] = [
-  { key: "privacy", text: <>I&apos;ve read the <Link to={privacyPath} style={{ fontWeight: 800 }}>Privacy Notice</Link></> },
-  { key: "terms", text: <>I agree to the <Link to={termsPath} style={{ fontWeight: 800 }}>Event Terms</Link></> },
-  { key: "data", text: <>I consent to the <Link to={privacyPath} style={{ fontWeight: 800 }}>use of my data</Link> for this event</> },
-];
+const Block = ({ label, onEdit, children }: { label: string; onEdit: () => void; children: ReactNode }) => (
+  <section className={styles.reviewBlock} aria-label={label}>
+    <div className={styles.reviewHead}>
+      <h2 className={styles.reviewLabel}>{label}</h2>
+      <button type="button" className={styles.iconButton} onClick={onEdit} aria-label={`Edit ${label.toLowerCase()}`}>
+        Edit
+      </button>
+    </div>
+    {children}
+  </section>
+);
 
-/** Step 6 · Looks right? */
+/** Step 3 · Check your registration. */
 const RegisterReview = () => {
   const h = useRegisterReviewHook();
+  const d = h.draft;
 
   return (
     <>
-      <dl style={{ margin: 0 }}>
-        {h.rows.map((row) => (
-          <div
-            key={row.key}
-            style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, padding: "14px 0", borderBottom: `1px solid ${C.lineSoft}` }}
-          >
-            <div style={{ minWidth: 0 }}>
-              <dt style={{ fontSize: 13, fontWeight: 900, letterSpacing: "0.14em", color: C.maroon }}>{row.eyebrow}</dt>
-              <dd style={{ margin: "2px 0 0" }}>
-                <strong style={{ fontSize: 16 }}>{row.value}</strong>
-                {row.sub && <div style={{ fontSize: 14, color: C.muted }}>{row.sub}</div>}
-              </dd>
-            </div>
-            <button
-              type="button"
-              onClick={() => h.edit(row.step)}
-              style={{ border: 0, background: "transparent", color: C.maroon, fontWeight: 800, fontSize: 15, minHeight: 44, cursor: "pointer" }}
-              aria-label={`Edit ${row.eyebrow.toLowerCase()}`}
-            >
-              Edit
-            </button>
-          </div>
-        ))}
-      </dl>
+      <Block label="Contact" onEdit={() => h.edit(1)}>
+        <p className={styles.reviewValue}>
+          <strong>{personFullName(d)}</strong> · Batch {d.batch}
+          {d.maiden && <> · Maiden name {d.maiden}</>}
+        </p>
+        <p className={styles.reviewValue}>
+          {d.email} · {d.phone}
+          {d.city && <> · {d.city}</>}
+        </p>
+      </Block>
 
-      <div className={styles.totalBar}>
-        <span style={{ fontWeight: 800, fontSize: 16 }}>Total</span>
-        <span className={styles.totalValue}>{formatPeso(h.total)}</span>
+      <Block label={`Attendees (${h.attendees.length})`} onEdit={() => h.edit(2)}>
+        <ul className={styles.people} aria-label="Attendees">
+          {h.attendees.map((a, i) => (
+            <li key={a.key} className={styles.person}>
+              <span className={styles.personBadge} aria-hidden>
+                {i + 1}
+              </span>
+              <span className={styles.personText}>
+                <span className={styles.personName}>{a.name}</span>
+                <span className={styles.personSub}>{a.you ? "You · Batch " : "Batch "}{d.batch}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+        {!d.attending && <p className={styles.hint} style={{ margin: 0 }}>You’re the contact only, so you won’t get a pass.</p>}
+      </Block>
+
+      <div className={styles.freeBar}>
+        <span>Admission</span>
+        <span className={styles.totalValue}>Free</span>
       </div>
 
-      <fieldset style={{ border: 0, padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 10 }}>
-        <legend style={{ fontSize: 14, fontWeight: 800, marginBottom: 10 }}>To submit, please agree</legend>
-        {CONSENTS.map((consent) => (
-          <Checkbox
-            key={consent.key}
-            className={styles.tile}
-            checked={h.consents[consent.key]}
-            onChange={() => h.toggle(consent.key)}
-          >
-            <span style={{ fontSize: 15 }}>{consent.text}</span>
-          </Checkbox>
-        ))}
-        {h.remaining > 0 && (
-          <div role="status" style={{ fontSize: 14, fontWeight: 700, color: "#8A5A00" }}>
-            Agree to {h.remaining} more to submit
+      <div className={styles.checks}>
+        <Checkbox
+          className={styles.tile}
+          checked={h.authorized}
+          onChange={(e) => h.setAuthorized(e.target.checked)}
+          aria-required
+          aria-invalid={!!h.authorizedError || undefined}
+          aria-describedby={h.authorizedError ? "authorized-error" : undefined}
+        >
+          <span style={{ fontSize: 15 }}>
+            I confirm these details are accurate and everyone listed has agreed to be registered.
+            <span className={styles.requiredStar} aria-hidden>
+              *
+            </span>
+          </span>
+        </Checkbox>
+        {h.authorizedError && (
+          <div id="authorized-error" className={styles.personErrorText} role="alert">
+            {h.authorizedError}
           </div>
         )}
-      </fieldset>
+        <Checkbox className={styles.tile} checked={h.updates} onChange={(e) => h.setUpdates(e.target.checked)}>
+          <span style={{ fontSize: 15 }}>Send me future alumni news (optional).</span>
+        </Checkbox>
+      </div>
 
-      {h.error && <Alert type="error" showIcon message={h.error} />}
+      {h.error && (
+        <div className={styles.errorBox} role="alert">
+          <LuTriangleAlert size={20} style={{ flex: "none" }} aria-hidden />
+          {h.error}
+        </div>
+      )}
 
       <WizardActions
         onBack={h.back}
         onContinue={h.submit}
         continueLabel="Submit registration"
         loading={h.isSubmitting}
-        blocked={h.remaining > 0 || !h.ready}
+        blocked={!h.authorized || !h.ready}
       />
     </>
   );

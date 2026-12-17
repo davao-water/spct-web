@@ -1,133 +1,113 @@
-import { useState } from "react";
-import dayjs from "dayjs";
 import { useNavigate } from "react-router";
-import { useSubmitRegistration } from "../data/public/public.hook";
-import { useToast } from "../../store/common/toast.store";
-import { registerConfirmedPath } from "../../routes/common/main.route";
-import { getApiErrorMessage } from "../../utils/error.utils";
-import { needsProof } from "../../utils/payment.utils";
+import type { IRegistrationRequest } from "../../models/data/spct/spct.public.request";
+import {
+  useRegistrationDraftStore,
+  type IRegistrationDraft,
+} from "../../store/data/public/registration.draft.store";
+import { isSpctError, spctErrorMessage } from "../../utils/spct.error.utils";
+import { newIdempotencyKey } from "../../utils/spct.http.utils";
+import { cleanName, personFullName } from "../../utils/registration.utils";
+import { useRegister } from "../data/spct/spct.hook";
 import { useRegisterStepHook } from "./register.hook";
-import { stepPath } from "./register.steps";
+import { PASSES_STEP, stepOfField, stepPath } from "./register.steps";
 
-export type IConsent = "privacy" | "terms" | "data";
+/** The draft as the API takes it. Classmates are left out, not sent empty: the contract wants 1–100 or none. */
+export const toRegistrationRequest = (d: IRegistrationDraft, consentVersion: string): IRegistrationRequest => ({
+  contact: {
+    name: cleanName(d),
+    batch: d.batch!,
+    email: d.email.trim(),
+    phone: d.phone.trim(),
+  },
+  attending: !!d.attending,
+  ...(d.classmates.length ? { classmates: d.classmates.map((c) => cleanName(c)) } : {}),
+  consentVersion,
+  authorized: true,
+  updates: d.updates,
+});
 
-/** Step 6: the summary, the three agreements, and submitting. */
+const AUTHORIZE = "Confirm the details and that everyone listed agreed to be registered.";
+
+/**
+ * Step 3: everything on one page, the two consents, and the submission. The submission keeps
+ * one Idempotency-Key per body, so retrying after a dropped connection can't register twice.
+ * A field the server refuses sends the person back to the step that asks for it.
+ */
 export const useRegisterReviewHook = () => {
-  const wizard = useRegisterStepHook(6);
+  const wizard = useRegisterStepHook(3);
   const navigate = useNavigate();
-  const toast = useToast();
-  const submitRegistration = useSubmitRegistration();
-  const [consents, setConsents] = useState<Record<IConsent, boolean>>({
-    privacy: false,
-    terms: false,
-    data: false,
-  });
-  const [error, setError] = useState<string>();
+  const { draft, event, update, serverErrors } = wizard;
+  const fieldErrors = useRegistrationDraftStore((state) => state.fieldErrors);
+  const setFieldErrors = useRegistrationDraftStore((state) => state.setFieldErrors);
+  const pendingWrite = useRegistrationDraftStore((state) => state.pendingWrite);
+  const setPendingWrite = useRegistrationDraftStore((state) => state.setPendingWrite);
+  const finish = useRegistrationDraftStore((state) => state.finish);
 
-  const { draft, type, price, site } = wizard;
-  const agreed = Object.values(consents).filter(Boolean).length;
-  const paid = !draft.payLater && needsProof(draft.method);
+  const register = useRegister();
 
-  const name = [draft.firstName, draft.middleName, draft.lastName, draft.suffix === "—" ? "" : draft.suffix]
-    .filter(Boolean)
-    .join(" ");
-
-  const rows = [
-    { key: "you", eyebrow: "YOU", value: name, sub: `${draft.email} · ${draft.countryCode} ${draft.mobile}`, step: 1 },
-    {
-      key: "alumni",
-      eyebrow: "ALUMNI",
-      value: [draft.batch && `Batch ${draft.batch}`, draft.department, draft.section].filter(Boolean).join(" · "),
-      step: 2,
-    },
-    {
-      key: "registration",
-      eyebrow: "REGISTRATION",
-      value: `${type?.name ?? ""} · ${draft.shirtSize} · ${draft.meal} meal`,
-      step: 3,
-    },
-    ...(wizard.allowsGuests
-      ? [{ key: "guests", eyebrow: "GUESTS", value: draft.guests.map((g) => g.name).join(", ") || "No guests", step: 4 }]
-      : []),
-    {
-      key: "payment",
-      eyebrow: "PAYMENT",
-      value: draft.payLater
-        ? "Paying later"
-        : paid
-          ? `${site?.payTo.find((p) => p.method === draft.method)?.name ?? draft.method} · Ref ${draft.reference}`
-          : "Cash at the alumni office",
-      sub: paid && draft.receiptFileName ? "✓ Proof uploaded" : undefined,
-      step: 5,
-    },
+  const attendees = [
+    ...(draft.attending ? [{ key: "contact", name: personFullName(draft), you: true }] : []),
+    ...draft.classmates.map((c) => ({ key: c.key, name: personFullName(c), you: false })),
   ];
 
   const submit = async () => {
-    if (agreed < 3 || !site || !draft.batch) return;
-    setError(undefined);
+    if (!event || register.isPending) return;
+    if (!draft.authorized) {
+      setFieldErrors({ ...fieldErrors, authorized: AUTHORIZE });
+      return;
+    }
+    const body = toRegistrationRequest(draft, event.consentVersion);
+    const json = JSON.stringify(body);
+    // Same body as the last try: same key, so a lost response doesn't become a second group.
+    const key = pendingWrite?.body === json ? pendingWrite.key : newIdempotencyKey();
+    setPendingWrite({ key, body: json });
+    setFieldErrors({});
     try {
-      await submitRegistration.mutateAsync({
-        eventId: site.eventId,
-        firstName: draft.firstName.trim(),
-        middleName: draft.middleName.trim() || undefined,
-        lastName: draft.lastName.trim(),
-        suffix: draft.suffix === "—" ? undefined : draft.suffix,
-        email: draft.email.trim(),
-        countryCode: draft.countryCode,
-        mobile: draft.mobile.trim(),
-        city: draft.city.trim(),
-        country: draft.country,
-        batch: draft.batch,
-        department: draft.department,
-        program: draft.program.trim(),
-        studentNo: draft.studentNo.trim() || undefined,
-        section: draft.section.trim(),
-        nickname: draft.nickname.trim() || undefined,
-        showOnBatch: draft.showOnBatch,
-        type: draft.type,
-        shirtSize: draft.shirtSize,
-        meal: draft.meal,
-        accessibility: draft.accessibility.trim() || undefined,
-        instructions: draft.instructions.trim() || undefined,
-        guests: draft.guests.map((g) => ({
-          name: g.name.trim(),
-          relationship: g.relationship ?? "Other",
-          meal: g.meal,
-          mobile: g.mobile?.trim() || undefined,
-        })),
-        payment: paid
-          ? {
-              method: draft.method,
-              reference: draft.reference,
-              paidOn: draft.paidOn ?? dayjs().toISOString(),
-              amount: draft.amount ?? price.total,
-              receiptFileName: draft.receiptFileName,
-              receiptPath: draft.receiptPath || undefined,
-            }
-          : undefined,
-        consents,
-      });
-      // The confirmation page clears the draft; clearing it here would send
-      // this step back to step 1 before the navigation lands.
-      navigate(registerConfirmedPath);
-    } catch (err) {
-      const text = getApiErrorMessage(err, "Couldn't submit your registration. Try again.");
-      setError(text);
-      toast(text);
+      const result = await register.mutateAsync({ body, key });
+      finish({ ...result.data, email: body.contact.email!, batch: body.contact.batch });
+      navigate(stepPath(PASSES_STEP));
+    } catch (error) {
+      if (isSpctError(error)) {
+        // Only an unknown outcome (no answer at all) may be the same write again.
+        if (error.status !== 0) setPendingWrite(undefined);
+        const fields = error.fields ?? {};
+        const paths = Object.keys(fields);
+        if (paths.length) {
+          setFieldErrors(fields);
+          const first = Math.min(...paths.map(stepOfField));
+          if (first < 3) navigate(stepPath(first));
+        }
+      }
     }
   };
 
+  const error = register.error;
+  const fieldsSent = isSpctError(error) && error.fields && Object.keys(error.fields).length > 0;
+  const stepErrors = Object.entries(serverErrors).filter(([path]) => path !== "authorized");
+
   return {
-    rows,
-    total: price.total,
-    consents,
-    toggle: (key: IConsent) => setConsents((c) => ({ ...c, [key]: !c[key] })),
-    remaining: 3 - agreed,
-    ready: !!site,
-    edit: (step: number) => navigate(stepPath(step)),
+    draft,
+    attendees,
+    edit: wizard.edit,
+    authorized: draft.authorized,
+    setAuthorized: (authorized: boolean) => {
+      update({ authorized });
+      if (authorized && serverErrors.authorized) {
+        setFieldErrors(Object.fromEntries(Object.entries(fieldErrors).filter(([path]) => path !== "authorized")));
+      }
+    },
+    updates: draft.updates,
+    setUpdates: (updates: boolean) => update({ updates }),
+    authorizedError: serverErrors.authorized,
+    // A refusal without fields (registration closed, the notice changed, offline), or a field on
+    // this step that has no control of its own.
+    error:
+      error && !fieldsSent
+        ? spctErrorMessage(error, "We couldn’t submit your registration. Try again.")
+        : stepErrors[0]?.[1],
+    isSubmitting: register.isPending,
+    ready: !!event,
     back: wizard.back,
     submit,
-    isSubmitting: submitRegistration.isPending,
-    error,
   };
 };

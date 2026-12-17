@@ -409,3 +409,163 @@ export const laterLink = style({
   cursor: "pointer",
   minHeight: 44,
 });
+
+// ─── v2 wizard: details, classmates, review ─────────────────────────────────
+
+export const requiredNote = style({ margin: 0, fontSize: 14, color: C.muted });
+
+/** The "*" after a required field's label; the field itself carries aria-required. */
+export const requiredStar = style({ marginLeft: 4, color: "#A3261F", fontWeight: 800 });
+
+export const fieldset = style({ border: 0, padding: 0, margin: 0, minWidth: 0 });
+
+export const legend = style({
+  padding: 0,
+  marginBottom: 10,
+  fontSize: 14,
+  fontWeight: 800,
+  color: "#2A2421",
+});
+
+/** Radio answers as cream tiles, one per line, the whole tile clickable. */
+export const radioTiles = style({ display: "flex !important", flexDirection: "column", gap: 10, width: "100%" });
+
+export const radioTile = style({
+  display: "flex !important",
+  alignItems: "center",
+  minHeight: 52,
+  margin: "0 !important",
+  padding: "12px 14px",
+  borderRadius: 16,
+  background: "#FBF3E4",
+  boxShadow: "inset 0 0 0 1.5px #EBD9BC",
+  fontSize: 16,
+  fontWeight: 600,
+});
+
+globalStyle(`${radioTile}.ant-radio-wrapper-checked`, { background: C.mist, boxShadow: `inset 0 0 0 2.5px ${C.maroon}` });
+globalStyle(`${radioTile}:has(input:focus-visible)`, { outline: `2px solid ${C.maroon}`, outlineOffset: 2 });
+
+/** The step's server-side errors, above the form. */
+export const errorBox = style({
+  display: "flex",
+  gap: 10,
+  alignItems: "flex-start",
+  padding: 14,
+  borderRadius: 16,
+  background: "#FBEDEC",
+  boxShadow: "inset 0 0 0 1.5px #E9B4AE",
+  color: "#7A1F18",
+  fontSize: 15,
+  fontWeight: 600,
+});
+
+export const batchLine = style({ margin: 0, fontSize: 16, lineHeight: 1.5 });
+
+export const people = style({ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 8 });
+
+export const person = style({
+  display: "flex",
+  alignItems: "center",
+  gap: 12,
+  padding: "8px 8px 8px 14px",
+  borderRadius: 16,
+  background: "#FFFFFF",
+  boxShadow: `inset 0 0 0 1.5px ${C.line}`,
+});
+
+export const personError = style({ boxShadow: "inset 0 0 0 2px #C9473F" });
+
+export const personBadge = style({
+  width: 36,
+  height: 36,
+  flex: "none",
+  borderRadius: 999,
+  display: "grid",
+  placeItems: "center",
+  background: C.mist,
+  color: C.maroon,
+  fontWeight: 900,
+  fontSize: 14,
+});
+
+export const personText = style({ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" });
+export const personName = style({ fontSize: 16, fontWeight: 700, overflowWrap: "anywhere" });
+export const personSub = style({ fontSize: 13, color: C.muted });
+export const personErrorText = style({ fontSize: 13, fontWeight: 700, color: "#A3261F" });
+
+export const iconButton = style({
+  minWidth: 44,
+  height: 44,
+  padding: "0 10px",
+  border: 0,
+  borderRadius: 999,
+  background: "transparent",
+  color: C.maroon,
+  fontSize: 14,
+  fontWeight: 800,
+  cursor: "pointer",
+  display: "inline-flex",
+  alignItems: "center",
+  justifyContent: "center",
+  gap: 6,
+  selectors: {
+    "&:hover": { background: C.mist },
+    "&:focus-visible": { outline: `2px solid ${C.maroon}`, outlineOffset: 2 },
+  },
+});
+
+export const toolRow = style({ display: "flex", flexWrap: "wrap", gap: 10 });
+
+/** The add / edit / paste box under the list. */
+export const editor = style({
+  display: "flex",
+  flexDirection: "column",
+  gap: 4,
+  padding: 18,
+  borderRadius: 18,
+  background: "#FBF3E4",
+  boxShadow: "inset 0 0 0 1.5px #EBD9BC",
+});
+
+export const editorTitle = style({ margin: "0 0 10px", fontSize: 16, fontWeight: 800 });
+
+export const editorActions = style({ display: "flex", flexWrap: "wrap", gap: 10, justifyContent: "flex-end" });
+
+export const preview = style({ listStyle: "none", margin: "6px 0 12px", padding: 0, display: "flex", flexDirection: "column", gap: 6 });
+
+export const previewRow = style({
+  display: "grid",
+  gridTemplateColumns: "28px minmax(0, 1fr)",
+  gap: 8,
+  alignItems: "start",
+  padding: "8px 10px",
+  borderRadius: 12,
+  background: "#FFFFFF",
+  fontSize: 15,
+});
+
+export const previewOk = style({ color: C.green, fontWeight: 900 });
+export const previewBad = style({ color: "#A3261F", fontWeight: 900 });
+
+/** Review: one block per section with an Edit link. */
+export const reviewBlock = style({
+  display: "flex",
+  flexDirection: "column",
+  gap: 6,
+  paddingBottom: 18,
+  borderBottom: `1px solid ${C.lineSoft}`,
+});
+
+export const reviewHead = style({ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 });
+
+export const reviewLabel = style({ margin: 0, fontSize: 13, fontWeight: 900, letterSpacing: "0.14em", color: C.maroon, textTransform: "uppercase" });
+
+export const reviewValue = style({ margin: 0, fontSize: 16, lineHeight: 1.5, overflowWrap: "anywhere" });
+
+export const freeBar = style([
+  totalBar,
+  { background: C.green },
+]);
+
+export const checks = style({ display: "flex", flexDirection: "column", gap: 10 });

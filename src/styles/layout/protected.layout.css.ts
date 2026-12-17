@@ -27,6 +27,16 @@ export const protectedLayout = style({
   height: "100vh",
 });
 
+/** While the staff session is checked, or when the check couldn't reach the server. */
+export const centered = style({
+  minHeight: "100vh",
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+  padding: 24,
+  background: colorBgLayout,
+});
+
 globalStyle(`.ant-layout`, {
   // colorBgLayout is assigned inline on the outer Layout in ProtectedLayout, so
   // it resolves here and on every nested .ant-layout by inheritance. The header

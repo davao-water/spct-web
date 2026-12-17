@@ -2,10 +2,33 @@
 import react from "@vitejs/plugin-react";
 import svgr from "vite-plugin-svgr";
 
-import { defineConfig, type Connect, type Plugin } from "vite";
+import { defineConfig, loadEnv, type Connect, type Plugin } from "vite";
 import { vanillaExtractPlugin } from "@vanilla-extract/vite-plugin";
 
 const BASE = "/spct/alumni/";
+
+/**
+ * The same-origin API at /api/v1 in development (server/dev/local.ts): the gateway plus the
+ * Edge code in-process — on PGlite when nothing is configured. Production serves /api from
+ * api/v1/[...path].ts on Vercel instead. Server-only variables (no VITE_ prefix) stay here and
+ * never reach the browser bundle.
+ */
+const spctApi = (env: Record<string, string>): Plugin => ({
+  name: "spct-api",
+  configureServer(server) {
+    server.middlewares.use("/api", (req, res) => {
+      void server
+        .ssrLoadModule("/server/dev/local.ts")
+        .then((mod) => mod.handleNode(req, res, env))
+        .catch((e: unknown) => {
+          server.config.logger.error(`spct-api: ${e instanceof Error ? e.stack : String(e)}`);
+          res.statusCode = 500;
+          res.setHeader("content-type", "application/json");
+          res.end(JSON.stringify({ code: "server_error", message: "The local API failed to start. See the terminal." }));
+        });
+    });
+  },
+});
 
 /**
  * Pages outside `base` open the app instead of Vite's plain "did you mean to
@@ -20,7 +43,7 @@ const pagesOutsideBase = (): Plugin => {
     const isPage = req.method === "GET" && !!req.headers.accept?.includes("text/html");
     // `/spct/alumni` without the slash is outside `base` to Vite but is the
     // app's home page, so it falls through to the rewrite below.
-    if (!isPage || url.startsWith(BASE)) return next();
+    if (!isPage || url.startsWith(BASE) || url.startsWith("/api/")) return next();
     if (url === "/" || url.startsWith("/?")) {
       res.statusCode = 302;
       res.setHeader("Location", BASE);
@@ -37,8 +60,8 @@ const pagesOutsideBase = (): Plugin => {
 };
 
 // https://vite.dev/config/
-export default defineConfig({
-  plugins: [react(), vanillaExtractPlugin(), svgr(), pagesOutsideBase()],
+export default defineConfig(({ mode }) => ({
+  plugins: [react(), vanillaExtractPlugin(), svgr(), spctApi(loadEnv(mode, process.cwd(), "")), pagesOutsideBase()],
   // Must match `appPath` in src/routes/common/main.route.ts. The router has no
   // basename, so its paths are absolute browser paths; `base` is what the
   // built asset URLs and the dev server use. Out of step, the app loads at a
@@ -69,4 +92,4 @@ export default defineConfig({
     // styles; with a worker per core it falls behind and workers time out.
     maxWorkers: 4,
   },
-});
+}));

@@ -4,30 +4,35 @@ import {
   buildThemeConfig,
   useThemeStore,
 } from "../../store/common/theme.store";
-import { useAccountStore } from "../../store/data/account/account.store";
-import StaffAuthServices from "../../services/data/auth/staff.auth.services";
 import { colorBgLayout } from "../../styles/common/vars.css";
 import { themeTokenVars } from "../../utils/theme.vars.utils";
-import { getEmployeeImageSRCByEmpID } from "../../utils/employee.image.utils";
-import {
-  accountFullName,
-  accountInitials,
-  toDisplayCase,
-} from "../../utils/name.utils";
+import { nameInitials } from "../../utils/format.utils";
+import { filterRoutesByPermission } from "../../utils/route.utils";
 import { assignInlineVars } from "@vanilla-extract/dynamic";
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useLocation, useNavigate } from "react-router";
-import type { InputRef } from "antd";
-import { dashboardPath, eventsPath } from "../../routes/common/main.route";
-import type { INavBadge } from "../../models/common/route.model";
-import { useCurrentEventHook } from "../event/current.event.hook";
-import { usePaymentQueue } from "../data/payment/payment.hook";
-import {
-  useMarkNotificationsRead,
-  useNotifications,
-} from "../data/notification/notification.hook";
+import { dashboardPath } from "../../routes/common/main.route";
+import type { INavBadge, IRoute } from "../../models/common/route.model";
+import { useStaffProfile } from "../data/spct/spct.hook";
+import { useDuplicateCount } from "../data/spct/spct.staff.hook";
+import { useStaffAccess } from "../spct/staff.access.hook";
+import { isSpctError, signInErrorMessage } from "../../utils/spct.error.utils";
 
-export const useProtectedLayoutHook = () => {
+const isWithin = (pathname: string, path?: string) =>
+  !!path && (pathname === path || pathname.startsWith(`${path}/`));
+
+/** "super_administrator" → "Super administrator". */
+export const roleLabel = (role: string) => {
+  const words = role.replace(/_/g, " ");
+  return words.charAt(0).toUpperCase() + words.slice(1);
+};
+
+/**
+ * The admin shell's state. The staff profile (GET /profile, through the
+ * session cookie) decides who is signed in and which sections show; a 401 or
+ * 403 sends the visitor to the sign-in page.
+ */
+export const useProtectedLayoutHook = (navTree: IRoute[]) => {
   const { token } = useToken();
   const {
     siderCollapse,
@@ -41,7 +46,7 @@ export const useProtectedLayoutHook = () => {
   } = useThemeStore();
   const windowSize = useWindowSize();
   const { pathname } = useLocation();
-  const userDetails = useAccountStore((state) => state.userDetails);
+  const profile = useStaffProfile();
 
   // The content pane is the scroller, and it outlives route changes — so a
   // page opened from halfway down another would open halfway down too.
@@ -63,10 +68,38 @@ export const useProtectedLayoutHook = () => {
     setDrawerVisible(windowSize === "sm");
   }, [windowSize, setDrawerVisible, setSiderCollapse, setSiderVisible]);
 
+  const permissions = profile.data?.permissions;
+  const allowedTree = useMemo(
+    () => (permissions ? filterRoutesByPermission(navTree, permissions) : []),
+    [navTree, permissions],
+  );
+
+  // A section (or tab) this person can't open sends them to the first one they can.
+  let redirectTo: string | undefined;
+  if (permissions) {
+    const section = navTree.find((r) => isWithin(pathname, r.path));
+    const allowed = allowedTree.find((r) => r.key === section?.key);
+    if (section && !allowed) redirectTo = allowedTree[0]?.path;
+    else if (section && allowed?.children) {
+      const tab = section.children?.find((c) => c.label && isWithin(pathname, c.path));
+      const tabs = allowed.children.filter((c) => c.label && !c.isNotNav);
+      if (tab && !tabs.some((c) => c.key === tab.key)) redirectTo = tabs[0]?.path;
+    }
+  }
+
+  const error = profile.error;
+  const signedOut = isSpctError(error) && (error.status === 401 || error.status === 403);
+
   return {
-    // With email sign-in the staff app needs a signed-in team member; the
-    // portal set-up keeps its open pages.
-    needsSignIn: StaffAuthServices.usesEmailSignIn && !userDetails,
+    isLoading: profile.isPending,
+    signedOut,
+    // 401 is simply "not signed in"; a 403 says why the account was refused.
+    signedOutReason: signedOut && error.status === 403 ? signInErrorMessage(error) : undefined,
+    loadError: !signedOut && error ? error : undefined,
+    retry: () => void profile.refetch(),
+    noSections: !!permissions && allowedTree.length === 0,
+    redirectTo,
+    allowedTree,
     token,
     themeVars,
     contentRef,
@@ -82,39 +115,17 @@ export const useProtectedLayoutHook = () => {
 
 /** Live counts beside sider entries, keyed by the route's `badge`. */
 export const useNavBadgesHook = (): Partial<Record<INavBadge, number>> => {
-  const { eventId } = useCurrentEventHook();
-  const queue = usePaymentQueue(eventId == null ? null : { eventId });
-  return { paymentsToVerify: queue.data?.counts.all };
+  const { can } = useStaffAccess();
+  const duplicates = useDuplicateCount(can("registrations"));
+  return { duplicates: duplicates.data };
 };
 
-/** Ctrl+K (⌘K on a Mac) jumps to the global search, as the hint says. */
-const useSearchShortcut = (inputRef: RefObject<InputRef | null>) => {
-  const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
-
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if ((isMac ? event.metaKey : event.ctrlKey) && event.key.toLowerCase() === "k") {
-        event.preventDefault();
-        inputRef.current?.focus({ cursor: "all" });
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [inputRef, isMac]);
-
-  return isMac ? "⌘K" : "Ctrl K";
-};
-
-/**
- * The top bar: who is signed in, which event is open, the global search,
- * notifications and light / dark mode.
- */
+/** The top bar: who is signed in, and light / dark mode. One event (homecoming-2027), so no event picker. */
 export const useProtectedHeaderHook = () => {
   const { token } = useToken();
   const navigate = useNavigate();
-  const userDetails = useAccountStore((state) => state.userDetails);
   const setTheme = useThemeStore((state) => state.setTheme);
-  const current = useCurrentEventHook();
+  const { profile } = useStaffAccess();
 
   // Ant Design's light algorithm is the one with a white base; anything else
   // means the dark algorithm is layered on.
@@ -125,45 +136,13 @@ export const useProtectedHeaderHook = () => {
     localStorage.setItem("mode", JSON.stringify(nextDarkMode));
   };
 
-  // Registrant search lives on the dashboard's table until the Registrants
-  // screen is built; the dashboard reads `?q=`.
-  const searchRef = useRef<InputRef>(null);
-  const [search, setSearch] = useState("");
-  const searchHint = useSearchShortcut(searchRef);
-  const submitSearch = () => {
-    const query = search.trim();
-    navigate(query ? `${dashboardPath}?q=${encodeURIComponent(query)}` : dashboardPath);
-    searchRef.current?.blur();
-  };
-
-  const notifications = useNotifications();
-  const markRead = useMarkNotificationsRead();
-  const unread = notifications.data?.filter((n) => !n.read).length ?? 0;
-
   return {
     token,
-    fullName: accountFullName(userDetails),
-    initials: accountInitials(userDetails),
-    position: toDisplayCase(userDetails?.position),
-    // The signed-in employee's photo from HR 201; initials show without one.
-    profileImageSrc: getEmployeeImageSRCByEmpID(userDetails?.empId),
+    fullName: profile?.name ?? "",
+    initials: profile ? nameInitials(profile.name) : "",
+    position: profile?.roles.map(roleLabel).join(", ") ?? "",
     isDarkMode,
     toggleDarkMode,
     goHome: () => navigate(dashboardPath),
-    events: current.events,
-    event: current.event,
-    selectEvent: current.selectEvent,
-    manageEvents: () => navigate(eventsPath),
-    searchRef,
-    search,
-    setSearch,
-    searchHint,
-    submitSearch,
-    notifications: notifications.data ?? [],
-    unread,
-    // Opening the list counts as reading it.
-    onNotificationsOpen: (open: boolean) => {
-      if (open && unread > 0) markRead.mutate();
-    },
   };
 };

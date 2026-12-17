@@ -1,42 +1,34 @@
 import { useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAccountStore } from "../../store/data/account/account.store";
 import { resetAllStores } from "../../store/common/reset.store";
-import { portalPath, staffSignInPath } from "../../routes/common/main.route";
-import StaffAuthServices from "../../services/data/auth/staff.auth.services";
+import { staffSignInPath } from "../../routes/common/main.route";
 import { clearStoredAuth } from "../../utils/auth.storage.utils";
+import { useStaffLogout } from "../data/spct/spct.staff.hook";
 
+/** Log out: the event session (gateway cookie), the Supabase login, and every staff query. */
 export const useAccountLogoutHook = () => {
-  const queryClient = useQueryClient();
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const setLogout = useAccountStore((state) => state.setLogout);
+  const logout = useStaffLogout();
 
-  const { setLogout, userDetails } = useAccountStore();
-
-  const logoutMutation = useMutation({
-    mutationFn: async () => {
-      setLogout(true);
-
-      await StaffAuthServices.signOut();
-      clearStoredAuth();
-      resetAllStores();
-      queryClient.clear();
-
-      // A full page load: the portal lives outside this SPA's base, and the
-      // sign-in page needs the app to start over without the old session.
-      window.location.assign(StaffAuthServices.usesEmailSignIn ? staffSignInPath : portalPath);
-    },
-    // No onSuccess reset — the page is navigating away, so leaving the modal in
-    // its loading state avoids a flash of "nothing happened". Only a failure
-    // needs to hand control back to the user.
-    onError: () => setLogout(false),
-  });
+  const handleLogout = () => {
+    setLogout(true);
+    logout.mutate(undefined, {
+      onSettled: () => {
+        clearStoredAuth();
+        resetAllStores();
+        // A full page load: the next person starts with a fresh guest session and CSRF token.
+        window.location.assign(staffSignInPath);
+      },
+    });
+  };
 
   return {
-    userDetails,
-    logoutMutation,
+    // Left in its loading state while the page navigates away, so nothing flashes.
+    isPending: logout.isPending || logout.isSuccess,
     confirmOpen,
     openConfirm: () => setConfirmOpen(true),
     closeConfirm: () => setConfirmOpen(false),
-    handleLogout: () => logoutMutation.mutate(),
+    handleLogout,
   };
 };

@@ -1,86 +1,74 @@
-import { validated } from "../../utils/form.utils";
+import { useEffect, useMemo } from "react";
 import { Form } from "antd";
 import type { IRegistrationDraft } from "../../store/data/public/registration.draft.store";
-import { guestCountLabel } from "../../utils/registration.pricing.utils";
+import { validated } from "../../utils/form.utils";
 import { useRegisterStepHook } from "./register.hook";
 
-export type IYearsValues = Pick<
+export type IDetailsValues = Pick<
   IRegistrationDraft,
-  "batch" | "department" | "program" | "studentNo" | "section" | "nickname" | "showOnBatch"
+  "first" | "middle" | "last" | "maiden" | "suffix" | "batch" | "city" | "email" | "phone" | "attending"
 >;
 
-/** Step 2: batch, department and studies. */
-export const useRegisterYearsHook = () => {
-  const wizard = useRegisterStepHook(2);
-  const [form] = Form.useForm<IYearsValues>();
-
-  return {
-    form,
-    initialValues: wizard.draft,
-    batches: wizard.site?.batches ?? [],
-    back: wizard.back,
-    submit: async () => {
-      const values = await validated(form);
-      if (values) wizard.next(values);
-    },
-  };
+/** The server's path for each field on this step. */
+const SERVER_FIELD: Record<string, keyof IDetailsValues> = {
+  "contact.name.first": "first",
+  "contact.name.middle": "middle",
+  "contact.name.last": "last",
+  "contact.name.maiden": "maiden",
+  "contact.name.suffix": "suffix",
+  "contact.name.city": "city",
+  "contact.batch": "batch",
+  "contact.email": "email",
+  "contact.phone": "phone",
 };
 
-export type IComingValues = Pick<
-  IRegistrationDraft,
-  "type" | "shirtSize" | "meal" | "accessibility" | "instructions"
->;
+const trimmed = (v?: string) => (v ?? "").trim();
 
-/** Step 3: registration type, shirt and meal. */
-export const useRegisterComingHook = () => {
-  const wizard = useRegisterStepHook(3);
-  const [form] = Form.useForm<IComingValues>();
-  const typeId = Form.useWatch("type", form) ?? wizard.draft.type;
+/** Step 1: the contact, their graduation year, and whether they are coming themselves. */
+export const useRegisterDetailsHook = () => {
+  const wizard = useRegisterStepHook(1);
+  const [form] = Form.useForm<IDetailsValues>();
+  const { serverErrors } = wizard;
+
+  // Newest first, so recent graduates don't scroll; typing a year filters the list.
+  const years = useMemo(() => {
+    const min = wizard.event?.batches.min ?? 1948;
+    const max = wizard.event?.batches.max ?? new Date().getFullYear();
+    return Array.from({ length: max - min + 1 }, (_, i) => max - i).map((y) => ({ value: y, label: String(y) }));
+  }, [wizard.event?.batches.min, wizard.event?.batches.max]);
+
+  // Show what the server refused beside the field it belongs to.
+  useEffect(() => {
+    const fields = Object.entries(serverErrors)
+      .filter(([path]) => SERVER_FIELD[path])
+      .map(([path, message]) => ({ name: SERVER_FIELD[path], errors: [message] }));
+    if (fields.length) form.setFields(fields);
+  }, [form, serverErrors]);
 
   const submit = async () => {
     const values = await validated(form);
     if (!values) return;
-    const type = wizard.site?.types.find((t) => t.id === values.type);
-    // A smaller type drops the guests it can't hold.
-    const guests = wizard.draft.guests.slice(0, type?.maxGuests ?? 0);
-    wizard.next({ ...values, guests });
+    wizard.next({
+      ...values,
+      first: trimmed(values.first),
+      middle: trimmed(values.middle),
+      last: trimmed(values.last),
+      maiden: trimmed(values.maiden),
+      city: trimmed(values.city),
+      email: trimmed(values.email),
+      phone: trimmed(values.phone),
+    });
   };
+
+  // A server complaint not tied to one field here ("contact"), shown above the form.
+  const generalError = Object.entries(serverErrors).find(([path]) => !SERVER_FIELD[path])?.[1];
 
   return {
     form,
     initialValues: wizard.draft,
-    types: wizard.site?.types ?? [],
-    typeId,
-    back: wizard.back,
+    years,
+    hasServerErrors: Object.keys(serverErrors).length > 0,
+    generalError,
     submit,
-  };
-};
-
-export type IGuestsValues = Pick<IRegistrationDraft, "guests">;
-
-/** Step 4: the guests, up to the type's limit, with a running total. */
-export const useRegisterGuestsHook = () => {
-  const wizard = useRegisterStepHook(4);
-  const [form] = Form.useForm<IGuestsValues>();
-  const guests = Form.useWatch("guests", form) ?? wizard.draft.guests;
-  const max = wizard.type?.maxGuests ?? 0;
-  const guestFee = wizard.type?.guestFee ?? 0;
-
-  return {
-    form,
-    initialValues: wizard.draft,
-    type: wizard.type,
-    max,
-    count: guests.length,
-    canAdd: guests.length < max,
-    summary: guestCountLabel(guests.length),
-    guestsTotal: guests.length * guestFee,
-    newGuest: () => ({ key: Date.now(), name: "", meal: "Regular" }),
-    back: wizard.back,
-    submit: async () => {
-      const values = await validated(form);
-      if (!values) return;
-      wizard.next({ guests: values.guests ?? [] });
-    },
   };
 };

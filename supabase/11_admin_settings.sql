@@ -131,7 +131,7 @@ $$;
 /** Someone active must still be able to change System Settings, or nobody could undo this. */
 -- Volatile, so it sees the change the calling function just made.
 create or replace function app_private.keep_an_administrator() returns void
-language plpgsql as $
+language plpgsql as $$
 begin
   if not exists (select 1 from public.staff_users s
                  join public.role_permissions rp on rp.role_id = s.role_id

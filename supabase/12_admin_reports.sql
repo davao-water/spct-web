@@ -159,7 +159,7 @@ begin
                   'drawNo', draw_no, 'prize', prize_name, 'winner', winner_name, 'batch', batch_year,
                   'drawnAt', app_private.iso(drawn_at), 'pool', pool_size, 'status', status,
                   'redrawReason', coalesce(redraw_reason,
-                                           (select 'Replaced draw ' || o.draw_no from public.raffle_draws o where o.id = d.replaces_draw_id))))
+                                           (select 'Replaced draw ' || o.draw_no from public.raffle_draws o where o.id = d.replaces_draw_id)))
                 order by drawn_at desc, draw_no desc) from d), '[]'::jsonb)));
 end $$;
 
