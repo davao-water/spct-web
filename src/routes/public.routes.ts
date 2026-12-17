@@ -8,36 +8,24 @@ import Program from "../pages/public/program/Program";
 import Batches from "../pages/public/batches/Batches";
 import Sponsors from "../pages/public/sponsors/Sponsors";
 import Faqs from "../pages/public/faqs/Faqs";
-import RegisterAbout from "../pages/public/register/RegisterAbout";
-import RegisterYears from "../pages/public/register/RegisterYears";
-import RegisterComing from "../pages/public/register/RegisterComing";
-import RegisterGuests from "../pages/public/register/RegisterGuests";
-import RegisterPayment from "../pages/public/register/RegisterPayment";
+import RegisterDetails from "../pages/public/register/RegisterDetails";
+import RegisterClassmates from "../pages/public/register/RegisterClassmates";
 import RegisterReview from "../pages/public/register/RegisterReview";
-import RegisterConfirmed from "../pages/public/register/RegisterConfirmed";
-import MyRegistrationSignIn from "../pages/public/my-registration/MyRegistrationSignIn";
-import MyRegistrationRecord from "../pages/public/my-registration/MyRegistrationRecord";
-import MyRegistrationPay from "../pages/public/my-registration/MyRegistrationPay";
+import RegisterPasses from "../pages/public/register/RegisterPasses";
+import MyRegistration from "../pages/public/my-registration/MyRegistration";
 import Announcements from "../pages/public/announcements/Announcements";
 import Article from "../pages/public/announcements/Article";
 import PublicNotFound from "../pages/public/not-found/PublicNotFound";
 import { createPublicPlaceholder } from "../pages/public/PublicPlaceholder";
 import { REGISTER_STEPS, stepPath } from "../hook/public/register.steps";
-import { appPath } from "./common/main.route";
+import { appPath, myRegistrationPath } from "./common/main.route";
 
-const STEP_PAGES = [
-  RegisterAbout,
-  RegisterYears,
-  RegisterComing,
-  RegisterGuests,
-  RegisterPayment,
-  RegisterReview,
-];
+const STEP_PAGES = [RegisterDetails, RegisterClassmates, RegisterReview, RegisterPasses];
 
 /**
  * The registrant-facing site, at the app's root. Open to everyone; My
- * Registration uses the registrant's own session (registrant.session.store),
- * not the staff portal token. Child paths are relative to /spct/alumni.
+ * Registration uses the organizer session the API sets as an HttpOnly cookie
+ * once an emailed code is entered. Child paths are relative to /spct/alumni.
  */
 export const publicRoutes: IRoute[] = [
   {
@@ -68,10 +56,9 @@ export const publicRoutes: IRoute[] = [
           })),
         ],
       },
-      { path: "register/confirmed", Component: RegisterConfirmed },
-      { path: "my-registration", Component: MyRegistrationSignIn },
-      { path: "my-registration/record", Component: MyRegistrationRecord },
-      { path: "my-registration/pay", Component: MyRegistrationPay },
+      { path: "my-registration", Component: MyRegistration },
+      // v1 addresses (old emails, bookmarks) land on the one My Registration page.
+      { path: "my-registration/*", loader: () => redirect(myRegistrationPath) },
       // Any other address under /spct/alumni (the staff app's own splat in
       // protected.route outranks this one for /admin/…).
       { path: "*", Component: PublicNotFound },

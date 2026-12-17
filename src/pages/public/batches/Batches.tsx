@@ -57,7 +57,7 @@ const RankRow = ({ row }: { row: IBatchRowView }) => (
       {row.registered}
       <span className={srOnly}> registered</span>
     </span>
-    <span className={styles.confirmed}>{row.confirmed} confirmed</span>
+    <span className={styles.confirmed}>{row.present} checked in</span>
   </li>
 );
 
@@ -147,7 +147,7 @@ const Batches = () => {
                 <span>BATCH</span>
                 <span>SHARE OF TOP BATCH</span>
                 <span className={styles.right}>REGISTERED</span>
-                <span className={styles.right}>CONFIRMED</span>
+                <span className={styles.right}>CHECKED IN</span>
               </div>
               <ol aria-label="Batch ranking" className={styles.rows}>
                 {rows.map((row) => (

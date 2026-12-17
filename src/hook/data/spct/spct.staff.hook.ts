@@ -93,6 +93,16 @@ export const useStaffLogout = () => {
   });
 };
 
+/** The check-in desk's name search: nothing is fetched until something is typed. */
+export const useAttendeeSearch = (q: string) => {
+  const request = { page: 1, pageSize: 10, q, sort: "name", direction: "asc" } as const;
+  return useQuery({
+    queryKey: spctKeys.attendees(request),
+    queryFn: () => SpctStaffServices.attendees(request),
+    enabled: q.length >= 2,
+  });
+};
+
 /** Pending duplicate pairs, for the sider badge. Off for staff who can't open the list. */
 export const useDuplicateCount = (enabled: boolean) =>
   useQuery({

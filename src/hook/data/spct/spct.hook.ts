@@ -102,7 +102,8 @@ export const usePublicLogout = () => {
   const client = useQueryClient();
   return useMutation({
     mutationFn: SpctPublicServices.logout,
-    onSettled: () => client.invalidateQueries({ queryKey: spctKeys.mine }),
+    // Reset, not just refetch: the signed-out page must not keep showing the group.
+    onSettled: () => client.resetQueries({ queryKey: spctKeys.mine }),
   });
 };
 

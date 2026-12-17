@@ -4,8 +4,27 @@ Branch `v2`. Implements the SPCT Claude Development Kit v2 (revision 2). `main` 
 
 ## Status
 
-**Milestone A — registration to gate: built locally; cloud run pending.**
-The domain API and its database rules are complete for milestone A and pass their acceptance tests on the kit's migration in PGlite (real Postgres in WebAssembly). The public and staff screens are being built on top of it (see "Screens"). Nothing is deployed; no real email is sent; payments stay off.
+**Milestone A — registration to gate: built and rehearsed locally; cloud run pending.**
+The domain API, its database rules, the public registration, My Registration and the staff screens are complete for milestone A. The API passes its acceptance tests on the kit's migration in PGlite (real Postgres in WebAssembly), and the whole flow was walked in a browser against the local rehearsal. Nothing is deployed; no real email is sent; payments stay off.
+
+Checks on 2026-12-17: `npx eslint .` clean; `npx vitest run` 18 files, 117 tests pass (30 of them the API in `server/`); `npm run build` passes (only the bundle-size warning).
+
+## Screens (milestone A)
+
+Public (the approved "Maroon Fiesta" design kept):
+- **Register** (`/spct/alumni/register/…`): Your details → Classmates (add one by one, or paste a list with a preview and per-row errors; limit 10) → Review (Admission: Free, the authorization checkbox, optional news) → Passes (enter the emailed code, then one QR pass per attendee, download each or print all). The Merchandise step comes with milestone B. Server field errors land on the field or classmate row they belong to; a retried submission reuses its Idempotency-Key.
+- **My Registration**: reference + email → code → the group: attendees with status (active / waiting for a quick check / cancelled), show pass, add classmate, cancel attendance with a reason, print all, sign out.
+- **Batches**: registered and checked-in counts per graduation year, never names.
+- In the local rehearsal a "Rehearsal only" box shows the captured email, so the code can be read without real mail.
+
+Staff (admin design kept; sections shown by permission, every action re-checked on the server):
+- **Sign-in**: Supabase email sign-in, then TOTP enrolment or challenge (aal2), then the API login; in the local rehearsal, one "Sign in as rehearsal administrator" button instead.
+- **Dashboard**: registered, groups, checked in (with %), waiting for review, cancelled; registrations by source.
+- **Registrations**: All (search, batch and status filters, sorting, paging; details drawer with attendance history, reissue pass, undo check-in; staff-entered registration) and Duplicates (mark as different people with a reason; merge shown as not available yet).
+- **Batches**: totals per year.
+- **Check-in**: Station (station picker, scan input that keeps focus, find by name with an ID check before admitting, walk-in form) and Arrivals (recent arrivals, undo with a reason).
+
+v1 admin pages and the v1 header notifications/event selector/search are unrouted on this branch; their files remain.
 
 ## Stack mapping (kit → this repository)
 
@@ -32,14 +51,14 @@ The kit allows keeping an existing stack "where practical" with the mapping docu
 
 ## Completed scenarios (automated, `npx vitest run server`)
 
-29 tests, all passing (2026-12-17):
+30 tests, all passing (2026-12-17):
 - 80 graduation years; 1947 and 2028 refused; 1948 and 2027 accepted.
 - Self only, self plus classmates, classmates only (the Workflows.md example: 1 group, 2 attendees, 2 passes, 0 admissions, no invoice).
 - Empty submission and more than 10 classmates refused; accents, compound surnames and suffixes kept; unknown fields refused.
 - Retried submission returns the same reference; same key with a changed body refused.
 - Similar name → review, no pass, nothing about the other record disclosed.
 - Draft event refuses registration.
-- Code request answers identically for unknown groups; wrong, expired and used codes refused; locked after five wrong tries; logout ends access; organizer sees only their group (another group's attendee → 404); classmate limit enforced on later additions.
+- Code request answers identically for unknown groups; a throttled repeat still returns a fresh id that works with the code already emailed, with wrong tries counted on that one code; wrong, expired and used codes refused; locked after five wrong tries; logout ends access; organizer sees only their group (another group's attendee → 404); classmate limit enforced on later additions.
 - Pass reissue invalidates the old QR without changing headcount.
 - Two gates scanning one pass: one admission, the second gets the original arrival; void with reason, readmit, history kept, batch present counts once.
 - Walk-in with no email, registered and admitted in one transaction; a likely duplicate walk-in is not admitted until marked distinct.
@@ -66,7 +85,7 @@ The rehearsal keeps its database in `.tmp/pglite` and its generated keys in `.tm
 ## Cloud development project (pending: needs the project)
 
 1. Create a new, separate Supabase project (not the v1 one). Authentication → turn off public sign-ups, turn on TOTP MFA.
-2. SQL Editor: run `supabase/migrations/20261216000100_spct.sql`, then `20261217000100_mail_capture.sql`, each once.
+2. SQL Editor: run every file in `supabase/migrations/` in name order, each once (`20261216000100_spct.sql`, `20261217000100_mail_capture.sql`, `20261217000200_challenge_aliases.sql`).
 3. `node scripts/spct-keys.ts` → keep the output in `.env.development.local` (git-ignored). Put the password into `supabase/setup/runtime_login.sql` and run it once.
 4. `.env.development.local`: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (publishable), `SUPABASE_URL`, `SPCT_POOL_URL=postgresql://spct_api.<ref>:<password>@<pooler-host>:6543/postgres`, the three keys, `SPCT_MAIL_MODE=capture`, `SPCT_DEV_TOOLS=true`, and `SPCT_OWNER_URL` for the owner script only.
 5. `node --env-file=.env.development.local scripts/spct-admin.ts invite you@example.org "Your Name"`, then invite the same email under Authentication → Users. `… spct-admin.ts rehearsal on` opens the event for a rehearsal.
@@ -78,6 +97,8 @@ The rehearsal keeps its database in `.tmp/pglite` and its generated keys in `.tm
 - Passes are shown after the emailed code is entered (the kit's "require email verification before revealing passes"), not straight after submitting.
 - Duplicate merge is not built: staff can mark a pair distinct; "merge" answers 501 rather than half-merging.
 - Contact edits (`editMyContact`) are not built: changing the email needs verification of the new address first.
+- Access codes: our migration `challenge_aliases` lets a throttled code request return a fresh id that resolves to the group's latest usable code (the kit's throttle otherwise returned an id no code could match). The registration page also waits 60 s before offering a new code.
+- Staff session expiry is noticed on the next profile check (for example when the window regains focus), not on every 401.
 - Mail: only `capture` exists; `sandbox`/`live` refuse to send. No outbox worker yet (the access code is an immediate transactional message, sent after commit).
 
 ## Next

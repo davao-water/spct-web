@@ -112,8 +112,8 @@ export async function addAttendee(
   await scope.tx.query(
     `insert into spct_private.attendees
        (event_id, id, group_id, is_organizer, first_name, last_name, middle_name, maiden_name, suffix, city, batch_year,
-        email_cipher, phone_cipher, email_key, match_key, status)
-     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)`,
+        email_cipher, phone_cipher, email_key, match_key, status, created_at)
+     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16, clock_timestamp())`,
     [
       scope.eventId, id, groupId, isOrganizer, person.first, person.last, person.middle ?? null, person.maiden ?? null,
       person.suffix ?? null, person.city ?? null, person.batch, sealed.email, sealed.phone, sealed.key, key, status,

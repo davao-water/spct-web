@@ -46,6 +46,8 @@ export const EMPTY_DRAFT: IRegistrationDraft = {
 export interface IRegistrationDone extends IRegistrationResponse {
   email: string;
   batch: number;
+  /** When the latest code was asked for (ms), for the one-a-minute resend gap. */
+  sentAt: number;
 }
 
 type States = {
@@ -68,10 +70,16 @@ type Actions = {
   update: (values: Partial<IRegistrationDraft>) => void;
   setFieldErrors: (fieldErrors: Record<string, string>) => void;
   setPendingWrite: (pendingWrite?: { key: string; body: string }) => void;
-  /** The registration went through: clear the form, keep the acknowledgement. */
+  /**
+   * The registration went through: clear the form, keep the acknowledgement. Progress stays
+   * until the passes step calls `closeSteps`, so the review step isn't bounced back to step 1
+   * in the moment before the navigation lands.
+   */
   finish: (done: IRegistrationDone) => void;
+  /** The passes are showing: the form steps start over from step 1. */
+  closeSteps: () => void;
   /** A fresh code was requested for the same registration. */
-  setChallenge: (challengeId: string) => void;
+  setChallenge: (challengeId: string, sentAt: number) => void;
   reset: () => void;
 };
 
@@ -93,8 +101,9 @@ export const useRegistrationDraftStore = create<States & Actions>()(
       update: (values) => set((state) => ({ draft: { ...state.draft, ...values } })),
       setFieldErrors: (fieldErrors) => set(() => ({ fieldErrors })),
       setPendingWrite: (pendingWrite) => set(() => ({ pendingWrite })),
-      finish: (done) => set(() => ({ draft: EMPTY_DRAFT, completed: 0, fieldErrors: {}, pendingWrite: undefined, done })),
-      setChallenge: (challengeId) => set((state) => (state.done ? { done: { ...state.done, challengeId } } : {})),
+      finish: (done) => set(() => ({ draft: EMPTY_DRAFT, fieldErrors: {}, pendingWrite: undefined, done })),
+      closeSteps: () => set((state) => (state.completed ? { completed: 0 } : {})),
+      setChallenge: (challengeId, sentAt) => set((state) => (state.done ? { done: { ...state.done, challengeId, sentAt } } : {})),
       reset: () => set(() => ({ draft: EMPTY_DRAFT, completed: 0, fieldErrors: {}, pendingWrite: undefined, done: undefined })),
     }),
     { name: "sa-registration-v2", storage: createJSONStorage(() => sessionStorage) },

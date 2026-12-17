@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Form } from "antd";
 import type { IPersonName } from "../../models/data/spct/spct.common.model";
 import { useRegistrationDraftStore, type IDraftClassmate } from "../../store/data/public/registration.draft.store";
@@ -55,25 +55,29 @@ export const useRegisterClassmatesHook = () => {
     setListError("");
   };
 
+  // Fill the editor once its Form has mounted (child effects run first), never while it is gone:
+  // an add starts blank, an edit starts from the row.
+  useEffect(() => {
+    if (!editor) return;
+    form.resetFields();
+    if (editor.mode === "edit") {
+      const row = useRegistrationDraftStore.getState().draft.classmates.find((c) => c.key === editor.key);
+      if (row) form.setFieldsValue(row);
+    }
+  }, [editor, form]);
+
   const openAdd = () => {
     setPasteOpen(false);
-    form.resetFields();
     setEditor({ mode: "add" });
   };
 
   const openEdit = (key: string) => {
-    const row = classmates.find((c) => c.key === key);
-    if (!row) return;
+    if (!classmates.some((c) => c.key === key)) return;
     setPasteOpen(false);
-    form.resetFields();
-    form.setFieldsValue(row);
     setEditor({ mode: "edit", key });
   };
 
-  const closeEditor = () => {
-    setEditor(null);
-    form.resetFields();
-  };
+  const closeEditor = () => setEditor(null);
 
   /** Saves the open editor; false when its fields need fixing. */
   const saveEditor = async () => {

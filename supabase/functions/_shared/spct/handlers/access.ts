@@ -21,19 +21,30 @@ const codeHash = (ctx: Ctx, challengeId: string, code: string) => hmac(ctx.cfg.l
 
 /**
  * A single-use six-digit code for one group, sent after the commit. Throttled per group:
- * a minute between codes and three per quarter hour. When throttled, nothing is sent,
- * and the caller still gets an id, so the response never tells anyone whether the group exists.
+ * a minute between codes and three per quarter hour. When throttled, nothing is sent and the
+ * caller still gets a fresh id, so the response never tells anyone whether the group exists;
+ * that id is an alias of the latest code still usable, so the code already emailed keeps working.
  */
 export async function startChallenge(scope: Scope, ctx: Ctx, event: EventRow, groupId: string, to: string) {
   const now = ctx.now();
-  const recent = await scope.tx.query<{ created_at: string }>(
-    "select created_at from spct_private.challenges where group_id = $1 and created_at > $2 order by created_at desc",
+  const recent = await scope.tx.query<{ id: string; created_at: string; expires_at: string; used_at: string | null; attempts: number }>(
+    `select id, created_at, expires_at, used_at, attempts from spct_private.challenges
+     where group_id = $1 and purpose = 'access' and created_at > $2 order by created_at desc`,
     [groupId, new Date(now.getTime() - WINDOW_MS).toISOString()],
   );
   const id = crypto.randomUUID();
   const throttled =
     recent.length >= MAX_PER_WINDOW || (recent[0] && now.getTime() - Date.parse(recent[0].created_at) < RESEND_GAP_MS);
-  if (throttled) return { id, send: async () => {} };
+  if (throttled) {
+    const usable = recent.find((c) => !c.used_at && c.attempts < MAX_ATTEMPTS && Date.parse(c.expires_at) > now.getTime());
+    if (usable) {
+      await scope.tx.query(
+        "insert into spct_private.challenge_aliases (event_id, id, challenge_id, created_at) values ($1, $2, $3, $4)",
+        [scope.eventId, id, usable.id, now.toISOString()],
+      );
+    }
+    return { id, send: async () => {} };
+  }
 
   const code = randomDigits(6);
   await scope.tx.query(
@@ -99,7 +110,9 @@ export const verifyCode: Handler = async (scope, ctx, req) => {
   const stored = await once(scope, ctx, { method: "POST", path: req.path, actor: `guest:${ctx.guestId}` }, req.body, async () => {
     const challenge = await one<{ id: string; group_id: string; secret_hash: string; attempts: number; expires_at: string; used_at: string | null }>(
       scope.tx,
-      "select id, group_id, secret_hash, attempts, expires_at, used_at from spct_private.challenges where id = $1 and purpose = 'access' for update",
+      `select id, group_id, secret_hash, attempts, expires_at, used_at from spct_private.challenges
+       where id = coalesce((select challenge_id from spct_private.challenge_aliases where id = $1), $1)
+         and purpose = 'access' for update`,
       [challengeId],
     );
     const now = ctx.now();

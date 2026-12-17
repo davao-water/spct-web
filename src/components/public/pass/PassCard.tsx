@@ -1,20 +1,11 @@
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "antd";
 import { QRCodeCanvas, QRCodeSVG } from "qrcode.react";
 import { LuDownload } from "react-icons/lu";
+import type { IPassView } from "../../../models/data/spct/spct.pass.model";
 import * as pub from "../../../styles/public/public.css";
 import * as styles from "../../../styles/public/passes.css";
 import { downloadCanvasPng } from "../../../utils/registration.utils";
-
-export interface IPassView {
-  id: string;
-  name: string;
-  batch: number;
-  /** The QR content; absent while it loads or when it couldn't be fetched. */
-  token?: string;
-  loading: boolean;
-  error?: string;
-}
 
 type IProps = {
   pass: IPassView;
@@ -30,7 +21,17 @@ type IProps = {
 /** One person's pass: their own QR, name, batch and the day. Each attendee gets one. */
 const PassCard = ({ pass, eventTitle, theme, date, reference, printed }: IProps) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  // The full-size QR is drawn only for a download, then dropped: a dozen 600 px canvases
+  // would sit in memory for nothing.
+  const [saving, setSaving] = useState(false);
   const fileName = `SPCT-pass-${pass.name.replace(/[^\p{L}\p{N}]+/gu, "-")}.png`;
+
+  useEffect(() => {
+    // The QR draws itself in its own effect, which runs before this one.
+    if (!saving || !canvasRef.current) return;
+    downloadCanvasPng(canvasRef.current, fileName);
+    setSaving(false);
+  }, [saving, fileName]);
 
   return (
     <article className={styles.card} aria-label={`Pass for ${pass.name}`}>
@@ -64,12 +65,13 @@ const PassCard = ({ pass, eventTitle, theme, date, reference, printed }: IProps)
         {reference && <div className={styles.cardRef}>{reference}</div>}
         {!printed && pass.token && (
           <>
-            {/* A full-size copy of the QR for the download; never shown. */}
-            <QRCodeCanvas ref={canvasRef} value={pass.token} size={600} marginSize={4} fgColor="#2A1A12" className={styles.hidden} />
+            {saving && (
+              <QRCodeCanvas ref={canvasRef} value={pass.token} size={600} marginSize={4} fgColor="#2A1A12" className={styles.hidden} />
+            )}
             <Button
               className={pub.outlineButton}
               icon={<LuDownload aria-hidden />}
-              onClick={() => canvasRef.current && downloadCanvasPng(canvasRef.current, fileName)}
+              onClick={() => setSaving(true)}
               aria-label={`Download QR for ${pass.name}`}
               style={{ marginTop: 8 }}
             >

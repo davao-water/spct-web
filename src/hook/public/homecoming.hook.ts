@@ -38,7 +38,7 @@ export const eveningReminders = (program: { title: string; time: string }[]) => 
   const raffle = program.find((item) => /raffle/i.test(item.title));
   return [
     "Bring your QR pass, on your phone or printed.",
-    "Your QR works once your payment is verified.",
+    "Admission is free. Everyone attending has their own QR pass.",
     raffle ? `Stay until ${raffle.time} for the grand raffle.` : "Stay for the grand raffle.",
   ];
 };

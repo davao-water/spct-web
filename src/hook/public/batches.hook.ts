@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
-import type { IBatchRankingResponse } from "../../models/data/public/batches.response";
+import type { IBatchTotal } from "../../models/data/spct/spct.public.response";
 import { homePath } from "../../routes/common/main.route";
 import { formatCount } from "../../utils/format.utils";
-import { useBatchRanking } from "../data/public/pages.hook";
+import { useBatchTotals } from "../data/spct/spct.hook";
 import { useShare } from "./share.hook";
 
 /** Rows the leaderboard shows before "Show all". */
@@ -12,7 +12,8 @@ export interface IBatchRowView {
   rank: number;
   batch: number;
   registered: number;
-  confirmed: number;
+  /** Checked in at the gate. */
+  present: number;
   /** The bar's length: a share of the top batch. */
   width: string;
   /** 1–3 get a medal colour. */
@@ -28,17 +29,27 @@ export interface IBatchesView {
 
 const MEDALS = ["gold", "silver", "bronze"] as const;
 
-export const buildBatchesView = (ranking: IBatchRankingResponse): IBatchesView => {
-  const top = ranking.batches[0]?.registered || 1;
-  const rows: IBatchRowView[] = ranking.batches.map((b, i) => ({
+/**
+ * The API lists every graduation year, empty ones too; the leaderboard ranks the years with
+ * anyone registered, most first (the newer batch first on a tie).
+ */
+export const buildBatchesView = (totals: IBatchTotal[]): IBatchesView => {
+  const ranked = totals
+    .filter((b) => b.registered > 0)
+    .sort((a, b) => b.registered - a.registered || b.batch - a.batch);
+  const registered = ranked.reduce((sum, b) => sum + b.registered, 0);
+  const top = ranked[0]?.registered || 1;
+  const rows: IBatchRowView[] = ranked.map((b, i) => ({
     rank: i + 1,
-    ...b,
+    batch: b.batch,
+    registered: b.registered,
+    present: b.present,
     width: `${Math.round((b.registered / top) * 100)}%`,
     medal: i < MEDALS.length ? MEDALS[i] : undefined,
   }));
   const count = rows.length;
   return {
-    overline: `${formatCount(ranking.registered)} ${ranking.registered === 1 ? "alumnus" : "alumni"} · ${count} ${count === 1 ? "batch" : "batches"}`,
+    overline: `${formatCount(registered)} ${registered === 1 ? "alumnus" : "alumni"} · ${count} ${count === 1 ? "batch" : "batches"}`,
     podium: [rows[1], rows[0], rows[2]].filter((row): row is IBatchRowView => !!row),
     rows,
   };
@@ -52,7 +63,7 @@ export const filterBatches = (rows: IBatchRowView[], query: string) => {
 
 /** The Batches page: the podium, a search by year, the leaderboard and the invite. */
 export const useBatchesPage = () => {
-  const { data, isLoading } = useBatchRanking();
+  const { data, isLoading } = useBatchTotals();
   const view = useMemo(() => (data ? buildBatchesView(data) : undefined), [data]);
   const [query, setQuery] = useState("");
   const [showAll, setShowAll] = useState(false);

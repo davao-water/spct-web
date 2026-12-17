@@ -419,12 +419,16 @@ export const requiredStar = style({ marginLeft: 4, color: "#A3261F", fontWeight:
 
 export const fieldset = style({ border: 0, padding: 0, margin: 0, minWidth: 0 });
 
+// !important: antd's reset gives every legend a 24px size and a bottom rule.
 export const legend = style({
+  width: "auto !important",
   padding: 0,
-  marginBottom: 10,
-  fontSize: 14,
+  marginBottom: "10px !important",
+  border: "0 !important",
+  fontSize: "14px !important",
+  lineHeight: "1.4 !important",
   fontWeight: 800,
-  color: "#2A2421",
+  color: "#2A2421 !important",
 });
 
 /** Radio answers as cream tiles, one per line, the whole tile clickable. */

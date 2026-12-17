@@ -29,3 +29,10 @@ export const spctErrorMessage = (error: unknown, fallback: string) => {
 /** The field errors the API named, keyed as it named them ("contact.email"). */
 export const spctFieldErrors = (error: unknown): Record<string, string> =>
   (isSpctError(error) && error.fields) || {};
+
+/** The API's field errors as form fields: "classmates.2.first" → ["classmates", 2, "first"]. */
+export const spctFieldData = (error: unknown) =>
+  Object.entries(spctFieldErrors(error)).map(([key, message]) => ({
+    name: key.split(".").map((part) => (/^\d+$/.test(part) ? Number(part) : part)),
+    errors: [message],
+  }));

@@ -1,215 +1,247 @@
-import { validated } from "../../utils/form.utils";
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Form } from "antd";
-import { useNavigate, useSearchParams } from "react-router";
-import {
-  useCancelRegistration,
-  useMyRegistration,
-  useReportPayment,
-  useSendSignInLink,
-  hasSignInLinkLogin,
-  useSignInFromLink,
-  useSite,
-  useUploadReceipt,
-} from "../data/public/public.hook";
-import type { IPaymentFormValues } from "../../components/public/payment/PaymentForm";
-import type { ISignInLinkResponse } from "../../models/data/public/registration.response";
-import {
-  homePath,
-  myRegistrationPath,
-  myRegistrationPayPath,
-  myRegistrationRecordPath,
-} from "../../routes/common/main.route";
+import type { IPersonName } from "../../models/data/spct/spct.common.model";
+import type { IMyAttendee } from "../../models/data/spct/spct.public.response";
+import { SpctPublicServices } from "../../services/data/spct/spct.public.services";
 import { useToast } from "../../store/common/toast.store";
-import { useRegistrantSessionStore } from "../../store/data/public/registrant.session.store";
-import { getApiErrorMessage, isApiError } from "../../utils/error.utils";
-import { toPaymentReport } from "../../utils/payment.utils";
-import { usePassActionsHook } from "./pass.actions.hook";
+import { validated } from "../../utils/form.utils";
+import { cleanName, eventDateLabel } from "../../utils/registration.utils";
+import { isSpctError, spctErrorMessage } from "../../utils/spct.error.utils";
+import { useEventHome, useMineMutation, useMyPass, useMyRegistration, usePublicLogout } from "../data/spct/spct.hook";
+import { useAccessCodeHook, useResendCooldown } from "./access.code.hook";
+import { activeWithPass, usePassesHook } from "./passes.hook";
+import { useRehearsalMailHook } from "./rehearsal.mail.hook";
+import { useWriteKey } from "./write.key.hook";
 
-/** Seconds before another link can be asked for. */
-const RESEND_SECONDS = 60;
+interface ISignInValues {
+  reference: string;
+  email: string;
+}
+
+/** Same words whether or not the reference exists: the answer never says which. */
+export const SENT_GENERIC = "If those details match a registration, we’ve emailed a code.";
 
 /**
- * Sign-in by emailed link: ask for the email, then show "check your email"
- * with a resend countdown. The answer never says whether the address is
- * registered.
+ * My Registration, signed out: reference + email → an emailed code → signed in. The API answers
+ * the request the same way whether or not the group exists, and so does this page.
  */
-export const useMyRegistrationSignInHook = () => {
-  const [form] = Form.useForm<{ email: string }>();
-  const [searchParams] = useSearchParams();
-  const token = useRegistrantSessionStore((state) => state.token);
-  const site = useSite();
-  const send = useSendSignInLink();
-  const [sent, setSent] = useState<ISignInLinkResponse & { email: string }>();
-  const [left, setLeft] = useState(0);
+const useSignIn = () => {
+  const [form] = Form.useForm<ISignInValues>();
+  const access = useAccessCodeHook();
+  const [sent, setSent] = useState<{ challengeId: string; reference: string; email: string; at: number } | null>(null);
+  const [resent, setResent] = useState("");
+  const [requestError, setRequestError] = useState("");
+  const rehearsal = useRehearsalMailHook(sent?.email, sent?.at);
+  const resendIn = useResendCooldown(sent?.at);
 
-  useEffect(() => {
-    if (left <= 0) return;
-    const timer = setTimeout(() => setLeft((s) => s - 1), 1000);
-    return () => clearTimeout(timer);
-  }, [left]);
-
-  const request = async (email: string) => {
-    if (!site.data) return;
-    const result = await send.mutateAsync({ eventId: site.data.eventId, email });
-    setSent({ ...result, email });
-    setLeft(RESEND_SECONDS);
-  };
-
-  const submit = async () => {
+  const request = async () => {
     const values = await validated(form);
     if (!values) return;
-    const { email } = values;
-    try {
-      await request(email.trim());
-    } catch (error) {
-      form.setFields([{ name: "email", errors: [getApiErrorMessage(error, "Couldn't send the link. Try again.")] }]);
+    setRequestError("");
+    const body = { reference: values.reference.trim(), email: values.email.trim() };
+    const at = Date.now();
+    const result = await access.requestCode(body);
+    if (result.challengeId) setSent({ challengeId: result.challengeId, ...body, at });
+    else {
+      const fields = result.fields ?? {};
+      const named = (["reference", "email"] as const).filter((k) => fields[k]);
+      if (named.length) form.setFields(named.map((k) => ({ name: k, errors: [fields[k]] })));
+      else setRequestError(result.error ?? "");
     }
   };
 
   return {
     form,
-    signedIn: !!token,
-    expired: searchParams.get("expired") === "1",
-    // Sending needs the event id, so the button waits for the site to load.
-    isSending: send.isPending || !site.data,
     sent,
-    submit,
-    resendLabel: left > 0 ? `Resend in 0:${String(left).padStart(2, "0")}` : "Resend link",
-    canResend: left === 0 && !send.isPending,
-    resend: () => sent && left === 0 && request(sent.email).catch(() => undefined),
-    differentEmail: () => setSent(undefined),
-    // Mock only — there's no inbox to click the link in.
-    previewLink: sent?.previewToken
-      ? `${myRegistrationRecordPath}?token=${encodeURIComponent(sent.previewToken)}`
-      : undefined,
-  };
-};
-
-/**
- * The registrant's record. Opening the emailed link lands here: with Supabase
- * it carries a login that is swapped for the session; the mock's carries
- * `?token=`, which becomes the session and leaves the address bar.
- */
-export const useMyRegistrationRecordHook = () => {
-  const navigate = useNavigate();
-  const toast = useToast();
-  const [searchParams, setSearchParams] = useSearchParams();
-  const token = useRegistrantSessionStore((state) => state.token);
-  const setToken = useRegistrantSessionStore((state) => state.setToken);
-  const linkToken = searchParams.get("token");
-  // Read once, before the Supabase client takes the login out of the URL.
-  const [hasLinkLogin] = useState(hasSignInLinkLogin);
-  const fromLink = useSignInFromLink(hasLinkLogin);
-
-  useEffect(() => {
-    if (fromLink.data) setToken(fromLink.data);
-  }, [fromLink.data, setToken]);
-
-  // Before paint, so the page never flashes the signed-out state.
-  useLayoutEffect(() => {
-    if (!linkToken) return;
-    setToken(linkToken);
-    setSearchParams({}, { replace: true });
-  }, [linkToken, setToken, setSearchParams]);
-
-  const mine = useMyRegistration();
-  const cancel = useCancelRegistration();
-  const actions = usePassActionsHook(mine.data);
-  const [cancelOpen, setCancelOpen] = useState(false);
-
-  // A link that no longer works: drop it and ask for a new one.
-  const linkExpired = fromLink.isError && isApiError(fromLink.error) && fromLink.error.status === 401;
-  const expired = linkExpired || (mine.isError && isApiError(mine.error) && mine.error.status === 401);
-  useEffect(() => {
-    if (expired) {
-      setToken(null);
-      navigate(`${myRegistrationPath}?expired=1`, { replace: true });
-    }
-  }, [expired, setToken, navigate]);
-
-  const confirmCancel = async () => {
-    try {
-      await cancel.mutateAsync();
-      setCancelOpen(false);
-      toast("Registration cancelled. We’ve emailed you.");
-      navigate(homePath);
-    } catch (error) {
-      toast(getApiErrorMessage(error, "Couldn't cancel. Try again."));
-    }
-  };
-
-  return {
-    signedIn: !!(token || linkToken || hasLinkLogin),
-    registration: mine.data,
-    isLoading: mine.isLoading || fromLink.isLoading,
-    loadError:
-      fromLink.isError && !expired
-        ? getApiErrorMessage(fromLink.error, "Couldn't open your sign-in link.")
-        : mine.isError && !expired
-          ? getApiErrorMessage(mine.error, "Couldn't load your registration.")
-          : undefined,
-    refetch: mine.refetch,
-    signOut: () => {
-      setToken(null);
-      toast("Signed out");
-      navigate(myRegistrationPath);
+    request,
+    requestError,
+    isRequesting: access.isRequesting,
+    code: access.code,
+    setCode: access.setCode,
+    codeError: access.error,
+    verify: async () => {
+      // Signed in: a later sign-out starts from the reference form again, not this code.
+      if (sent && (await access.verifyCode(sent.challengeId))) setSent(null);
     },
-    pay: () => navigate(myRegistrationPayPath),
-    cancelOpen,
-    askCancel: () => setCancelOpen(true),
-    keep: () => setCancelOpen(false),
-    confirmCancel,
-    isCancelling: cancel.isPending,
-    ...actions,
+    isVerifying: access.isVerifying,
+    // The form is gone by now: ask again with what was sent.
+    resend: async () => {
+      if (!sent) return;
+      setResent("");
+      const at = Date.now();
+      const result = await access.requestCode({ reference: sent.reference, email: sent.email });
+      if (result.challengeId) {
+        setSent({ ...sent, challengeId: result.challengeId, at });
+        setResent("If those details match, a new code is on its way. Use the newest one.");
+      } else setResent(result.error ?? "");
+    },
+    resent,
+    resendIn,
+    startAgain: () => {
+      setSent(null);
+      setResent("");
+      access.setCode("");
+    },
+    rehearsal,
   };
 };
 
-/** Paying (again) from My Registration: the same form as step 5. */
-export const useMyRegistrationPayHook = () => {
-  const navigate = useNavigate();
-  const toast = useToast();
-  const token = useRegistrantSessionStore((state) => state.token);
-  const site = useSite();
-  const mine = useMyRegistration();
-  const report = useReportPayment();
-  const upload = useUploadReceipt();
-  const [form] = Form.useForm<IPaymentFormValues>();
-  const r = mine.data;
+const STATUS: Record<IMyAttendee["status"], string> = {
+  active: "Pass ready",
+  review: "Waiting for a quick check",
+  cancelled: "Cancelled",
+  merged: "Merged",
+};
 
-  const submit = async () => {
-    const values = await validated(form);
+/** My Registration: sign in with a code, then the group, its passes, and the few changes allowed. */
+export const useMyRegistrationHook = () => {
+  const toast = useToast();
+  const mine = useMyRegistration();
+  const event = useEventHome();
+  const logout = usePublicLogout();
+  const signIn = useSignIn();
+  const signedOut = isSpctError(mine.error) && mine.error.status === 401;
+  // A failed refetch keeps the last data; once the session has ended, it is not ours to show.
+  const registration = signedOut ? undefined : mine.data;
+
+  // ─ Show one pass ─
+  const [shownId, setShownId] = useState<string>();
+  const shown = useMyPass(shownId);
+  const shownPerson = registration?.attendees.find((a) => a.id === shownId);
+
+  // ─ Print every active pass: the tokens load only when asked for ─
+  const [printing, setPrinting] = useState(false);
+  const passes = usePassesHook(registration, printing);
+  const ready = printing && passes.passes.length > 0 && passes.passes.every((p) => p.token || p.error);
+  useEffect(() => {
+    if (!ready) return;
+    // Let the print sheet paint its QR codes first.
+    const timer = setTimeout(() => {
+      window.print();
+      setPrinting(false);
+    }, 150);
+    return () => clearTimeout(timer);
+  }, [ready]);
+
+  // ─ Add a classmate ─
+  const [addForm] = Form.useForm<IPersonName>();
+  const [adding, setAdding] = useState(false);
+  const [addError, setAddError] = useState("");
+  const addKey = useWriteKey();
+  const add = useMineMutation(({ body, key }: { body: IPersonName; key: string }) => SpctPublicServices.addClassmate(body, key));
+  const submitAdd = async () => {
+    const values = await validated(addForm);
     if (!values) return;
-    const payment = toPaymentReport(values);
-    if (!payment) {
-      toast("Pay at the alumni office; staff will record it.");
-      navigate(myRegistrationRecordPath);
+    const body = cleanName(values);
+    setAddError("");
+    try {
+      const result = await add.mutateAsync({ body, key: addKey.keyFor(body) });
+      addKey.done();
+      setAdding(false);
+      addForm.resetFields();
+      toast(result.data.status === "review" ? "Added. Their pass is waiting for a quick check." : "Added. Their pass is ready.");
+    } catch (e) {
+      if (!isSpctError(e) || e.status !== 0) addKey.done();
+      const fields = isSpctError(e) ? e.fields ?? {} : {};
+      const named = (["first", "middle", "last", "maiden", "suffix"] as const).filter((k) => fields[k]);
+      if (named.length) addForm.setFields(named.map((k) => ({ name: k, errors: [fields[k]] })));
+      else setAddError(spctErrorMessage(e, "We couldn’t add your classmate. Try again."));
+    }
+  };
+
+  // ─ Cancel someone's attendance ─
+  const [cancelling, setCancelling] = useState<IMyAttendee>();
+  const [reason, setReason] = useState("");
+  const [cancelError, setCancelError] = useState("");
+  const cancelKey = useWriteKey();
+  const cancel = useMineMutation(({ id, reason, key }: { id: string; reason: string; key: string }) =>
+    SpctPublicServices.cancelAttendee(id, { reason }, key),
+  );
+  const submitCancel = async () => {
+    if (!cancelling) return;
+    const why = reason.trim();
+    if (!why) {
+      setCancelError("Tell us why, in a few words.");
       return;
     }
+    const args = { id: cancelling.id, reason: why };
     try {
-      const file = values.receipt?.[0]?.originFileObj;
-      const receiptPath = file ? (await upload.mutateAsync(file)).path : undefined;
-      await report.mutateAsync({ ...payment, receiptPath });
-      toast("Payment sent. We’ll check it soon.");
-      navigate(myRegistrationRecordPath);
-    } catch (error) {
-      toast(getApiErrorMessage(error, "Couldn't send your payment. Try again."));
+      await cancel.mutateAsync({ ...args, key: cancelKey.keyFor(args) });
+      cancelKey.done();
+      toast(`${cancelling.name} is no longer on the list.`);
+      setCancelling(undefined);
+    } catch (e) {
+      if (!isSpctError(e) || e.status !== 0) cancelKey.done();
+      setCancelError(spctErrorMessage(e, "We couldn’t cancel that. Try again."));
     }
   };
 
+  const active = registration?.attendees.filter((a) => a.status === "active" || a.status === "review") ?? [];
+  const e = event.data;
+
   return {
-    signedIn: !!token,
-    registration: r,
-    alreadyVerified: r?.paymentStatus === "verified",
-    form,
-    initialValues: r ? { method: r.method ?? site.data?.payTo[0]?.method, amount: r.amountDue } : undefined,
-    payTo: site.data?.payTo ?? [],
-    lines: r
-      ? [{ label: r.guests.length ? `${r.typeName} · ${r.guests.length} ${r.guests.length === 1 ? "guest" : "guests"}` : r.typeName, amount: r.amountDue }]
-      : [],
-    total: r?.amountDue ?? 0,
-    submit,
-    isSubmitting: report.isPending || upload.isPending,
-    back: () => navigate(myRegistrationRecordPath),
+    isLoading: mine.isLoading,
+    signedOut,
+    loadError: !signedOut && mine.error ? spctErrorMessage(mine.error, "We couldn’t load your registration.") : "",
+    retry: () => void mine.refetch(),
+    signIn,
+    registration,
+    attending: active.length,
+    attendees: (registration?.attendees ?? []).filter((a) => a.status !== "merged").map((a) => ({
+      ...a,
+      statusLabel: STATUS[a.status],
+      arrivedLabel: a.arrivedAt
+        ? new Date(a.arrivedAt).toLocaleString("en-PH", { dateStyle: "medium", timeStyle: "short", timeZone: e?.zone ?? "Asia/Manila" })
+        : undefined,
+      canShowPass: a.status === "active" && a.hasPass,
+      canCancel: (a.status === "active" || a.status === "review") && !a.arrivedAt,
+    })),
+    dateLabel: e ? eventDateLabel(e.startsAt, e.zone) : "",
+    // ─ pass dialog ─
+    showPass: setShownId,
+    closePass: () => setShownId(undefined),
+    shownPerson,
+    shownPass: shown.data,
+    shownLoading: shown.isLoading,
+    shownError: shown.error ? spctErrorMessage(shown.error, "This pass couldn’t be loaded.") : "",
+    card: passes.card,
+    // ─ print ─
+    canPrint: activeWithPass(registration).length > 0,
+    printAll: () => setPrinting(true),
+    printing,
+    printPasses: passes.passes,
+    // ─ add ─
+    canAdd: !!registration && registration.classmatesLeft > 0 && !!e?.open.registration,
+    classmatesLeft: registration?.classmatesLeft ?? 0,
+    addForm,
+    adding,
+    openAdd: () => {
+      addForm.resetFields();
+      setAddError("");
+      setAdding(true);
+    },
+    closeAdd: () => setAdding(false),
+    submitAdd,
+    isAdding: add.isPending,
+    addError,
+    // ─ cancel ─
+    cancelling,
+    openCancel: (a: IMyAttendee) => {
+      setReason("");
+      setCancelError("");
+      setCancelling(a);
+    },
+    closeCancel: () => setCancelling(undefined),
+    reason,
+    setReason: (value: string) => {
+      setReason(value);
+      setCancelError("");
+    },
+    submitCancel,
+    isCancelling: cancel.isPending,
+    cancelError,
+    // ─ sign out ─
+    signOut: () => logout.mutate(),
+    isSigningOut: logout.isPending,
   };
 };

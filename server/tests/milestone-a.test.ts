@@ -151,6 +151,27 @@ describe("organizer access", () => {
     expect(env.mailer.sent).toHaveLength(0);
   });
 
+  it("keeps the emailed code working when a repeated request is throttled", async () => {
+    const b = env.browser();
+    const reg = await b.post("/registrations", registration());
+    const code = env.mailer.codeFor("alex@example.org");
+    const again = await b.post("/access/request", { reference: data(reg).reference, email: "alex@example.org" });
+    // A fresh id every time, so a repeat never reveals that the reference and email matched.
+    expect(data(again).challengeId).not.toBe(data(reg).challengeId);
+    const wrong = code === "000000" ? "111111" : "000000";
+    // Wrong tries through either id count against the one code.
+    for (let i = 0; i < 3; i++) expect((await b.post("/access/verify", { challengeId: data(reg).challengeId, code: wrong })).status).toBe(422);
+    for (let i = 0; i < 2; i++) expect((await b.post("/access/verify", { challengeId: data(again).challengeId, code: wrong })).status).toBe(422);
+    expect((await b.post("/access/verify", { challengeId: data(again).challengeId, code })).status).toBe(422);
+
+    const other = env.browser();
+    const reg2 = await other.post("/registrations", registration({ contact: { ...registration().contact, email: "pat@example.org" } }));
+    const code2 = env.mailer.codeFor("pat@example.org");
+    const again2 = await other.post("/access/request", { reference: data(reg2).reference, email: "pat@example.org" });
+    expect((await other.post("/access/verify", { challengeId: data(again2).challengeId, code: code2 })).status).toBe(200);
+    expect(other.organizer).toBeDefined();
+  });
+
   it("shows a verified organizer only their own group", async () => {
     const mine = env.browser();
     await registerAndSignIn(mine);

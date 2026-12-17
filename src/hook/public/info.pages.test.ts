@@ -31,18 +31,19 @@ describe("program view", () => {
 });
 
 describe("batches view", () => {
-  const view = buildBatchesView({
-    registered: 1250,
-    batches: [
-      { batch: 2002, registered: 57, confirmed: 51 },
-      { batch: 1998, registered: 54, confirmed: 49 },
-      { batch: 2005, registered: 48, confirmed: 40 },
-      { batch: 2020, registered: 12, confirmed: 2 },
-    ],
-  });
+  // As the API sends them: every year, newest first, empty years included.
+  const view = buildBatchesView([
+    { batch: 2027, registered: 0, present: 0 },
+    { batch: 2020, registered: 12, present: 2 },
+    { batch: 2005, registered: 48, present: 40 },
+    { batch: 2002, registered: 57, present: 51 },
+    { batch: 2001, registered: 0, present: 0 },
+    { batch: 1998, registered: 54, present: 49 },
+  ]);
 
-  it("counts alumni and batches for the hero", () => {
-    expect(view.overline).toBe("1,250 alumni · 4 batches");
+  it("ranks the years with registrations, most first, and counts them for the hero", () => {
+    expect(view.rows.map((r) => r.batch)).toEqual([2002, 1998, 2005, 2020]);
+    expect(view.overline).toBe("171 alumni · 4 batches");
   });
 
   it("stands the podium second, first, third", () => {

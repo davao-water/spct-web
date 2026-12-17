@@ -72,7 +72,14 @@ const RegisterClassmates = () => {
         {h.editor ? (
           <div className={styles.editor}>
             <h3 className={styles.editorTitle}>{h.editor.mode === "add" ? "Add a classmate" : "Edit classmate"}</h3>
-            <Form form={h.form} name="classmate" layout="vertical" requiredMark={requiredMark} size="large" onFinish={h.saveEditor}>
+            <Form
+              form={h.form}
+              name="classmate"
+              layout="vertical"
+              requiredMark={requiredMark}
+              size="large"
+              onFinish={h.saveEditor}
+            >
               <ClassmateFields />
               <div className={styles.editorActions}>
                 <Button className={pub.outlineButton} onClick={h.closeEditor} icon={<LuX aria-hidden />}>

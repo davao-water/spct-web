@@ -8,7 +8,7 @@ import { SpctStaffServices } from "../../services/data/spct/spct.staff.services"
 import { useEventHome, useStaffMutation } from "../data/spct/spct.hook";
 import { useWriteKey } from "../common/write.key.hook";
 import { validated } from "../../utils/form.utils";
-import { spctErrorMessage, spctFieldErrors } from "../../utils/spct.error.utils";
+import { spctErrorMessage, spctFieldData } from "../../utils/spct.error.utils";
 import { batchOptions } from "../../utils/spct.format.utils";
 import { themeTokenVars } from "../../utils/theme.vars.utils";
 
@@ -27,8 +27,6 @@ const trimName = (n: IPersonName): IPersonName => {
   return out;
 };
 
-/** "contact.name.first" → ["contact", "name", "first"]; "classmates.2.first" → ["classmates", 2, "first"]. */
-const fieldPath = (key: string) => key.split(".").map((part) => (/^\d+$/.test(part) ? Number(part) : part));
 
 /** A registration entered by staff (at the desk, or for someone without email): email and phone optional. */
 export const useRegistrationFormHook = (onClose: () => void) => {
@@ -70,9 +68,8 @@ export const useRegistrationFormHook = (onClose: () => void) => {
       const result = await register.mutateAsync(body);
       setDone(result.data);
     } catch (e) {
-      const fields = spctFieldErrors(e);
-      const named = Object.entries(fields);
-      if (named.length) form.setFields(named.map(([key, msg]) => ({ name: fieldPath(key), errors: [msg] })));
+      // The API names fields by the request's own paths, which these form fields share.
+      form.setFields(spctFieldData(e) as Parameters<typeof form.setFields>[0]);
       setError(spctErrorMessage(e, "Couldn't save the registration. Try again."));
     }
   };

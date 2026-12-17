@@ -16,11 +16,13 @@ type IProps = {
   resending?: boolean;
   /** Said after a new code was asked for. */
   resent?: string;
+  /** Seconds before another code may be asked for. */
+  resendIn?: number;
   children?: ReactNode;
 };
 
 /** The emailed six-digit code: one field, digits only, filled by the phone's one-time-code suggestion. */
-const CodeForm = ({ intro, code, onCode, onSubmit, loading, error, submitLabel = "Show my passes", onResend, resending, resent, children }: IProps) => {
+const CodeForm = ({ intro, code, onCode, onSubmit, loading, error, submitLabel = "Show my passes", onResend, resending, resent, resendIn = 0, children }: IProps) => {
   const submit = (e: FormEvent) => {
     e.preventDefault();
     onSubmit();
@@ -55,8 +57,8 @@ const CodeForm = ({ intro, code, onCode, onSubmit, loading, error, submitLabel =
         </div>
       )}
       {onResend && (
-        <button type="button" className={styles.linkButton} onClick={onResend} disabled={resending}>
-          {resending ? "Sending…" : "Email me a new code"}
+        <button type="button" className={styles.linkButton} onClick={onResend} disabled={resending || resendIn > 0}>
+          {resending ? "Sending…" : resendIn > 0 ? `You can ask for a new code in ${resendIn} s` : "Email me a new code"}
         </button>
       )}
       {resent && (

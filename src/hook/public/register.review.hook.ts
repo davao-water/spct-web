@@ -64,7 +64,7 @@ export const useRegisterReviewHook = () => {
     setFieldErrors({});
     try {
       const result = await register.mutateAsync({ body, key });
-      finish({ ...result.data, email: body.contact.email!, batch: body.contact.batch });
+      finish({ ...result.data, email: body.contact.email!, batch: body.contact.batch, sentAt: Date.now() });
       navigate(stepPath(PASSES_STEP));
     } catch (error) {
       if (isSpctError(error)) {

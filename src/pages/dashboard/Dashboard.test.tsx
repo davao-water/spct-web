@@ -4,10 +4,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ConfigProvider } from "antd";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
-import ProtectedLayout from "../../layouts/ProtectedLayout";
-import { protectedViewsRoutes } from "../../routes/protected.view.routes";
+import Dashboard from "./Dashboard";
 import { buildThemeConfig } from "../../store/common/theme.store";
-import { addCrumbsToRoutes, buildFullPaths } from "../../utils/route.utils";
 import { mockApi } from "../../services/mock/mock.db";
 import { RegistrantStatusEnum } from "../../enums/registrant.status.enum";
 
@@ -80,11 +78,9 @@ describe("mock API", () => {
 });
 
 describe("Dashboard", () => {
-  it("renders the shell and approves a payment from the drawer", async () => {
-    const router = createMemoryRouter(
-      [{ path: "/spct/alumni/admin", Component: ProtectedLayout, children: addCrumbsToRoutes(buildFullPaths(protectedViewsRoutes)) }],
-      { initialEntries: ["/spct/alumni/admin/dashboard"] },
-    );
+  // The v1 dashboard left the nav in version 2; the page itself is still tested on its own.
+  it("approves a payment from the drawer", async () => {
+    const router = createMemoryRouter([{ path: "/", Component: Dashboard }]);
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const container = document.createElement("div");
     document.body.appendChild(container);
@@ -100,10 +96,8 @@ describe("Dashboard", () => {
       ),
     );
 
-    // Sider, header, headline figures and a page of registrants.
+    // Headline figures and a page of registrants.
     await waitFor(() => text().includes("Showing 1–8 of") && text().includes("Total revenue collected"));
-    expect(text()).toContain("Check-In Station");
-    expect(text()).toContain("74th Grand Alumni Homecoming");
     const before = Number(buttonNamed("Verify payments")!.textContent!.replace(/\D/g, ""));
     expect(before).toBeGreaterThan(0);
 

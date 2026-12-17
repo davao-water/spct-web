@@ -69,10 +69,14 @@ export const parseNameLine = (text: string): Omit<IParsedNameRow, "line"> => {
     first = parts[1] ?? "";
     // "Dela Cruz, Juan, Jr." or "Dela Cruz Jr., Juan"
     if (parts[2]) suffix = parts[2];
-    const lastWords = last.split(" ");
-    if (!suffix && lastWords.length > 1 && SUFFIXES.has(lastWords[lastWords.length - 1].toLowerCase())) {
-      suffix = lastWords.pop();
-      last = lastWords.join(" ");
+    // "Dela Cruz Jr., Juan" or "Dela Cruz, Juan Jr."
+    for (const part of ["last", "first"] as const) {
+      const words = (part === "last" ? last : first).split(" ");
+      if (!suffix && words.length > 1 && SUFFIXES.has(words[words.length - 1].toLowerCase())) {
+        suffix = words.pop();
+        if (part === "last") last = words.join(" ");
+        else first = words.join(" ");
+      }
     }
   } else {
     const words = raw.split(" ").filter(Boolean);

@@ -1,20 +1,52 @@
 import { Link, Navigate, Outlet, useMatches } from "react-router";
-import { LuArrowLeft, LuX } from "react-icons/lu";
+import { Skeleton } from "antd";
+import { LuArrowLeft, LuCalendarClock, LuX } from "react-icons/lu";
 import Hero from "../components/public/common/Hero";
-import { REGISTER_STEPS, stepPath, type IRegisterStep } from "../hook/public/register.steps";
+import { PASSES_STEP, REGISTER_STEPS, stepPath, type IRegisterStep } from "../hook/public/register.steps";
 import { useSite } from "../hook/data/public/public.hook";
-import { homePath } from "../routes/common/main.route";
+import { useEventHome } from "../hook/data/spct/spct.hook";
+import { homePath, myRegistrationPath } from "../routes/common/main.route";
 import { useRegistrationDraftStore } from "../store/data/public/registration.draft.store";
 import * as pub from "../styles/public/public.css";
 import * as styles from "../styles/public/register.css";
 
 const TOTAL = REGISTER_STEPS.length;
 
+/** Registration is shut (the event is still a draft, or the window has closed): say so calmly. */
+const NotOpen = () => (
+  <>
+    <Hero overline="REGISTRATION" title="Registration isn’t open yet" />
+    <div className={pub.container} style={{ display: "flex", justifyContent: "center" }}>
+      <div
+        className={pub.panel}
+        role="status"
+        style={{ width: "min(620px, 100%)", margin: "48px 0", padding: "30px 32px", display: "flex", flexDirection: "column", gap: 14, alignItems: "flex-start" }}
+      >
+        <LuCalendarClock size={36} color="#6B1E2A" aria-hidden />
+        <h2 className={pub.display} style={{ margin: 0, fontSize: 24 }}>
+          Registration isn’t open yet
+        </h2>
+        <p style={{ margin: 0, fontSize: 16, lineHeight: 1.55 }}>
+          Online registration isn’t taking names right now. Check back soon. Admission is free, and you’ll be able to
+          register yourself and your classmates here.
+        </p>
+        <p style={{ margin: 0, fontSize: 16, lineHeight: 1.55 }}>
+          Already registered? <Link to={myRegistrationPath} style={{ fontWeight: 800 }}>Open My Registration</Link>.
+        </p>
+        <Link to={homePath} style={{ fontWeight: 800 }}>
+          <LuArrowLeft aria-hidden style={{ verticalAlign: -2 }} /> Back to home
+        </Link>
+      </div>
+    </div>
+  </>
+);
+
 /**
  * The registration wizard's frame. Web: the hero carries the step and title,
  * the form sits in a card beside a sticky progress panel. Phones: a step strip
- * with a 7-part progress bar, the title as a ribbon, the form full width.
- * Steps can't be skipped: opening a later one goes to the first unfinished.
+ * with a 4-part progress bar, the title as a ribbon, the form full width.
+ * Steps can't be skipped: opening a later one goes to the first unfinished,
+ * and the passes step needs a submitted registration.
  */
 const RegisterLayout = () => {
   const matches = useMatches();
@@ -22,10 +54,19 @@ const RegisterLayout = () => {
     .map((m) => (m.handle as { step?: IRegisterStep } | undefined)?.step)
     .find(Boolean);
   const completed = useRegistrationDraftStore((state) => state.completed);
+  const done = useRegistrationDraftStore((state) => state.done);
+  const event = useEventHome();
   const site = useSite();
 
   if (!step) return <Outlet />;
-  if (step.n > completed + 1) return <Navigate to={stepPath(completed + 1)} replace />;
+  const isPasses = step.n === PASSES_STEP;
+  if (isPasses && !done) return <Navigate to={stepPath(Math.min(completed + 1, 3))} replace />;
+  if (!isPasses && step.n > completed + 1) return <Navigate to={stepPath(completed + 1)} replace />;
+  // A registration already made still shows its passes after the window closes.
+  if (!isPasses && event.data && !event.data.open.registration) return <NotOpen />;
+
+  // On the passes step every earlier step is done.
+  const reached = isPasses ? PASSES_STEP : step.n;
 
   return (
     <>
@@ -53,7 +94,7 @@ const RegisterLayout = () => {
           {REGISTER_STEPS.map((s) => (
             <span
               key={s.n}
-              className={`${styles.segment} ${s.n < step.n ? styles.segmentDone : s.n === step.n ? styles.segmentCurrent : ""}`}
+              className={`${styles.segment} ${s.n < reached ? styles.segmentDone : s.n === reached ? styles.segmentCurrent : ""}`}
             />
           ))}
         </div>
@@ -65,22 +106,20 @@ const RegisterLayout = () => {
 
       <div className={pub.container}>
         <div className={styles.grid}>
-          <div className={styles.card}>
-            <Outlet />
-          </div>
+          <div className={styles.card}>{event.isLoading && !isPasses ? <Skeleton active /> : <Outlet />}</div>
 
           <aside className={styles.side} aria-label="Your progress">
             <h2 className={styles.sideTitle}>YOUR PROGRESS</h2>
             <ol className={styles.steps} aria-label="Registration steps">
               {REGISTER_STEPS.map((s) => {
-                const state = s.n < step.n ? styles.stepDone : s.n === step.n ? styles.stepCurrent : "";
+                const state = s.n < reached ? styles.stepDone : s.n === reached ? styles.stepCurrent : "";
                 return (
                   <li
                     key={s.n}
                     className={`${styles.stepItem} ${state}`}
                     aria-current={s.n === step.n ? "step" : undefined}
                   >
-                    <span className={styles.stepCircle}>{s.n < step.n ? "✓" : s.n}</span>
+                    <span className={styles.stepCircle}>{s.n < reached ? "✓" : s.n}</span>
                     {s.label}
                   </li>
                 );
@@ -88,16 +127,22 @@ const RegisterLayout = () => {
             </ol>
             <hr className={styles.sideRule} />
             <div className={styles.sideHelp}>
-              <strong>Questions?</strong>
-              {site.data && (
+              <strong>Admission is free.</strong>
+              <span>Every person attending gets their own QR pass.</span>
+            </div>
+            {site.data && (
+              <div className={styles.sideHelp}>
+                <strong>Questions?</strong>
                 <a href={`mailto:${site.data.contactEmail}`} style={{ fontWeight: 700 }}>
                   {site.data.contactEmail}
                 </a>
-              )}
-            </div>
-            <Link to={homePath} className={styles.leaveLink}>
-              <LuArrowLeft aria-hidden /> Leave registration
-            </Link>
+              </div>
+            )}
+            {!isPasses && (
+              <Link to={homePath} className={styles.leaveLink}>
+                <LuArrowLeft aria-hidden /> Leave registration
+              </Link>
+            )}
           </aside>
         </div>
       </div>
