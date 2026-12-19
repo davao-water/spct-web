@@ -57,14 +57,14 @@ async function rehearsal(on: boolean) {
   const id = await eventId();
   if (on) {
     await sql`update spct_private.events set state = 'live',
-      settings = settings || '{"online":true,"walk":true,"gate":true,"sales":true,"payment_methods":["cash","gcash","bank"],"consent_version":"draft-1"}'::jsonb, version = version + 1
+      settings = settings || '{"online":true,"walk":true,"gate":true,"sales":true,"payment_methods":["cash","gcash","bank"],"draw":true,"wall":true,"consent_version":"draft-1"}'::jsonb, version = version + 1
       where id = ${id}`;
   } else {
     await sql`update spct_private.events set state = 'draft',
-      settings = settings || '{"online":false,"walk":false,"gate":false,"sales":false}'::jsonb, version = version + 1
+      settings = settings || '{"online":false,"walk":false,"gate":false,"sales":false,"draw":false,"wall":false}'::jsonb, version = version + 1
       where id = ${id}`;
   }
-  console.log(`Rehearsal ${on ? "on: registration, walk-ins, the gate and merchandise sales are open; list products and count stock in the app" : "off: the event is a closed draft again"}.`);
+  console.log(`Rehearsal ${on ? "on: registration, walk-ins, the gate, merchandise sales, the raffle and the venue display are open; list products, count stock and add prizes in the app" : "off: the event is a closed draft again"}.`);
 }
 
 async function status() {

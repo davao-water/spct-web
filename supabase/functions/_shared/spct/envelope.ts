@@ -9,6 +9,7 @@ export interface EnvelopeContext {
   guestId: string;
   organizerToken?: string;
   staffToken?: string;
+  displayToken?: string;
   bearer?: string;
   idempotencyKey?: string;
   /** The If-Match header: the version the caller last saw. */

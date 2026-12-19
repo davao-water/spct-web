@@ -18,9 +18,10 @@ import MyRegistration from "../pages/public/my-registration/MyRegistration";
 import Announcements from "../pages/public/announcements/Announcements";
 import Article from "../pages/public/announcements/Article";
 import PublicNotFound from "../pages/public/not-found/PublicNotFound";
+import VenueDisplay from "../pages/display/VenueDisplay";
 import { createPublicPlaceholder } from "../pages/public/PublicPlaceholder";
 import { REGISTER_STEPS, stepPath } from "../hook/public/register.steps";
-import { appPath, myRegistrationPath } from "./common/main.route";
+import { appPath, displayPath, myRegistrationPath } from "./common/main.route";
 
 const STEP_PAGES = [RegisterDetails, RegisterClassmates, RegisterMerchandise, RegisterReview, RegisterPasses];
 
@@ -30,6 +31,8 @@ const STEP_PAGES = [RegisterDetails, RegisterClassmates, RegisterMerchandise, Re
  * once an emailed code is entered. Child paths are relative to /spct/alumni.
  */
 export const publicRoutes: IRoute[] = [
+  // The venue screen: full screen, no site header, paired with a code from the Live event monitor.
+  { id: "venue_display", path: displayPath, Component: VenueDisplay },
   {
     id: "public_route",
     path: appPath,

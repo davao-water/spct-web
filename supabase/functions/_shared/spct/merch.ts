@@ -3,7 +3,7 @@ import type { Ctx } from "./context.ts";
 import { randomReference } from "./crypto.ts";
 import type { Scope } from "./db.ts";
 import { one } from "./db.ts";
-import { ApiError, conflict, isUniqueViolation, notFound } from "./errors.ts";
+import { conflict, isUniqueViolation, notFound } from "./errors.ts";
 import type { EventRow } from "./event.ts";
 import { requireOpen } from "./event.ts";
 import { Fields, integer, isUuid, object, uuid } from "./validate.ts";
@@ -251,11 +251,7 @@ export async function lockOrder(scope: Scope, id: string): Promise<LockedOrder> 
 }
 
 /** If-Match carries the version the operator was looking at; a newer one means someone else acted first. */
-export function checkVersion(ctx: Ctx, current: number) {
-  if (ctx.ifMatch === undefined) throw new ApiError(428, "if_match_required", "Reload the record and try again.");
-  const seen = Number(ctx.ifMatch.replace(/^W\//, "").replace(/"/g, "").trim());
-  if (seen !== current) throw new ApiError(412, "stale", "This record changed since you opened it. Reload and try again.");
-}
+export { checkVersion } from "./version.ts";
 
 export async function bumpOrder(scope: Scope, id: string): Promise<number> {
   const row = await one<{ version: number }>(scope.tx, "update spct_private.orders set version = version + 1 where id = $1 returning version", [id]);

@@ -9,12 +9,12 @@ export const GATE_2 = "20000000-0000-4000-8000-000000000301";
 
 /**
  * Opens the draft event for a local rehearsal: online registration, walk-ins, the gate and merchandise
- * sales with every offline method. Never run against production.
+ * sales with every offline method, the raffle and the venue display. Never run against production.
  */
 export async function openForRehearsal(pg: PGlite) {
   await pg.query(
     `update spct_private.events set state = 'live',
-       settings = settings || '{"online":true,"walk":true,"gate":true,"sales":true,"payment_methods":["cash","gcash","bank"],"consent_version":"draft-1"}'::jsonb
+       settings = settings || '{"online":true,"walk":true,"gate":true,"sales":true,"payment_methods":["cash","gcash","bank"],"draw":true,"wall":true,"consent_version":"draft-1"}'::jsonb
      where id = $1`,
     [EVENT_ID],
   );
@@ -36,6 +36,28 @@ export async function stockForRehearsal(pg: PGlite) {
       `insert into spct_private.stock_movements (event_id, id, sku_id, delta_hand, delta_reserved, reason) values ($1, $2, $3, $4, 0, 'Opening stock (rehearsal)')`,
       [EVENT_ID, crypto.randomUUID(), s.id, qty],
     );
+  }
+}
+
+/** The v29 sample prizes, for a local rehearsal only, once. Real prizes are entered by the raffle committee. */
+export async function prizesForRehearsal(pg: PGlite) {
+  const { rows } = await pg.query<{ n: number }>("select count(*)::int as n from spct_private.prizes where event_id = $1", [EVENT_ID]);
+  if (rows[0].n > 0) return;
+  const prizes: Array<[string, string, string, number]> = [
+    ["SPCT Homecoming Bundle", "DosMildos · Batch 2002", "Door prize", 5],
+    ["₱1,000 Gift Certificate", "Bayabas Bakeshop", "Door prize", 10],
+    ["Weekend Getaway", "Petrean Builders", "Major prize", 2],
+    ["Grand Cash Prize · ₱10,000", "DosMildos · Batch 2002", "Grand prize", 1],
+  ];
+  for (const [name, sponsor, category, qty] of prizes) {
+    await pg.query("insert into spct_private.prizes (event_id, id, name, sponsor, category, qty) values ($1, $2, $3, $4, $5, $6)", [
+      EVENT_ID,
+      crypto.randomUUID(),
+      name,
+      sponsor,
+      category,
+      qty,
+    ]);
   }
 }
 

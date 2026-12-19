@@ -14,6 +14,11 @@ Products, sizes and bundles, reservations, offline collection (cash, GCash, bank
 
 Checks on 2026-12-18: `npx eslint .` clean; `npx vitest run` 21 files, 149 tests pass; `npm run build` passes (only the bundle-size warning).
 
+**Milestone C — raffle, operations and monitor: built and rehearsed locally; cloud run pending.**
+Prizes, draws on the server under an event-wide draw lock, stored eligibility pools and rules, claims and redraws; the live event monitor with a separately paired venue display; event-day station status, the eight opening checks, incidents with history and shift notes. 20 acceptance tests in `server/tests/milestone-c.test.ts` pass (68 API tests in all, 2026-12-19). Offline work (v29's outage drill, backup roster and arrival import) stays deferred, as the acceptance plan says. The Raffle, Live event monitor, venue display and Event day screens were walked in a browser against the local rehearsal (pairing in a separate browser profile, hold, resume, revoke, code expiry, the stale warning, a 412 from a second operator, draws, redraws with and without a replacement, claims).
+
+Checks on 2026-12-19: `npx eslint .` clean; `npx vitest run` 26 files, 195 tests pass; `npm run build` passes (only the bundle-size warning).
+
 ## Screens (milestone A)
 
 Public (the approved "Maroon Fiesta" design kept):
@@ -39,6 +44,16 @@ Public:
 - **My Registration**: a Merchandise section with each order's status (unpaid/paid, ready, partly claimed, claimed, with released counts per part), "Add merchandise" while sales are open, and the note that the committee records payment in person.
 
 Staff — **Merchandise** (shown with orders, stock, own or all), as in v29: metric cards, a "Petrean pass" strip that finds a person's orders from a scanned pass, and tabs **Orders** (search, filters, paging, new order with a buyer search and a size per part, order drawer with payment and handover evidence, record payment, cancel, reverse, mark ready, release, undo last release, receipt), **Products** (add item, edit price/listing/sizes), **Inventory** (on hand, reserved, released, available, low and "check" flags, adjust with a reason), **Collections** (daily reconciliation per Manila day and cashier, count cash, payment register) and **Releasing**. The Dashboard shows merchandise counts to staff with `orders`.
+
+## Screens (milestone C)
+
+Staff:
+- **Raffle** (`raffle`): cards (eligible with the rule, prizes left, winners, unclaimed), a notice while possible duplicates are held out, and tabs **Draw** (prize, winners this round, confirm, then a full-screen presentation with a 3-2-1 countdown — skipped under reduced motion — and replay of the stored result), **Prizes** (add, edit, pause/resume), **Winners & claiming** (claim after checking the pass; redraw with a reason; award details with who and when), **Draw history** (RF-001… with the frozen rules) and **Eligibility** (batch and registration source filters for future draws, with a live count).
+- **Live event monitor** (`monitor`): live counts, the audience preview with exactly what the venue sees, previous / rotation / next / holding screen and the six slides, the display controls (seconds per slide, now on stage, up next, announcement, winners' names on or off), **Venue screens** (pair a screen with a one-time code, status and last refresh, a "Not refreshing" warning, disconnect), latest check-ins and attendance by batch.
+- **Event day** (`operations`): tabs **Overview** (seven stations with lead and reported status, the event desk links, open incidents), **Readiness** (the eight opening checks with who and when), **Incidents** (register and the log/update dialog with the full history) and **Handover** (shift summary, audited download, shift notes, contingency guide).
+
+Public:
+- **Venue display** (`/spct/alumni/display`, outside the site layout): enter the code from the monitor once; then the slides on a 16:9 canvas that fits any screen, refreshed every 10 seconds, rotating from the server's clock. Held: the holding screen only. Switched off: "The display is paused". A lost connection keeps the last slide with "Connection lost · Showing data from …"; a disconnected or expired pairing returns to the code entry.
 
 ## Stack mapping (kit → this repository)
 
@@ -92,9 +107,24 @@ The kit allows keeping an existing stack "where practical" with the mapping docu
 - Cash worksheet per cashier and Manila business day: expected cash = cash taken minus cash reversals posted that day; a count that differs needs a note; corrections are new counts, all kept; a cashier sees only their own collections, an auditor sees all.
 - Stock adjustments need a reason and can't go below what is reserved; only `stock` holders change prices (an attendance operator and a cashier get 403); placed orders keep their price snapshot. A new product is hidden until listed. Another event's order and stock ids answer 404.
 
+## Completed scenarios, milestone C (`server/tests/milestone-c.test.ts`)
+
+20 tests, all passing (2026-12-19).
+- Eligibility: only active, checked-in people (the default rule) outside unresolved duplicate pairs, each winning once unless repeat wins are on. The eligible pool (ids only) and the rules are stored with the draw before anything is shown; the draw is audited with its winners.
+- One prize left, two raffle desks draw: one award commits, the other gets `prize_exhausted`. A retried draw (same Idempotency-Key) returns the same draw and winners and draws nothing new. Asking for more winners than are left is refused before drawing; at most five per round.
+- Redraw needs a reason, an open award and its version (428/412 otherwise). The absent winner is excluded, even with repeat wins on; the original is voided with reason, staff and time and the replacement is drawn in the same transaction; both stay in history (RF-001 and RF-002) and the prize count is unchanged. With nobody else eligible, `no_eligible` and nothing changes.
+- Replay: reading a stored draw returns the same winners every time, never draws, and shows a redrawn result with its replacement.
+- A later rule change (check-in no longer required, repeat wins on, another batch filter) leaves the earlier draw's stored rules and pool byte-for-byte unchanged.
+- A claim records staff and time once; a second claim, a claim on a redrawn result and a redraw of a claimed prize are refused.
+- Only `raffle` holders see or change prizes and draws; the draw switch, paused prizes and "quantity below awards" are enforced; another event's prize, draw and award ids answer 404.
+- Display pairing: a one-time code (stored as a keyed hash, valid 10 minutes, single use) buys a display-only grant (an HttpOnly cookie, 1–24 hours). Expired, used and unknown codes get one answer. Expiry and revocation end the screen's access on its next refresh (401 and the cookie cleared). A staff session is not a display grant.
+- The display projection has counts, the program, the notice, the latest round's prize, sponsor and winners' batches; names only when the operator turns them on; never email, phone, tokens, ids or orders. Holding shows the holding screen and nothing else; resuming restores the scene. Every control needs the display state's version (428/412).
+- Stale-data warning: the monitor marks a paired screen stale after 60 s without a refresh, and clears it when the screen calls again. With the display switched off, no new codes are issued and paired screens get a closed screen.
+- Event day: station status changes need the station's version and stay as history; the eight checks are confirmed and reopened with who and when; every incident save carries a note, and the audit keeps the earlier values through to resolution; shift notes and station updates can't be edited; the downloaded shift summary is audited; only `operations` holders see event day.
+
 ## Not yet verified (commands not run)
 
-- **Concurrency on real Postgres.** PGlite has one connection, so the two-gate race, concurrent classmate additions, the last-shirt race and release-versus-reversal ran serialised. Reservations lock every SKU in ascending id order; payments, releases, reversals and cancellations lock the order row first. The code locks the attendee/group row and the partial unique indexes back it up, but the kit's two-connection barrier tests still need the cloud project.
+- **Concurrency on real Postgres.** PGlite has one connection, so the two-gate race, concurrent classmate additions, the last-shirt race, release-versus-reversal and the two simultaneous draws ran serialised. Reservations lock every SKU in ascending id order; payments, releases, reversals and cancellations lock the order row first. The code locks the attendee/group row and the partial unique indexes back it up, but the kit's two-connection barrier tests still need the cloud project. Draws and redraws take an event-wide transaction lock (`pg_advisory_xact_lock`), then lock the prize row.
 - **`tests/supabase.sql`, `tests/check.py`, `tests/contract.py`** from the kit: need psql/Python, not installed.
 - **Edge Function deploy and the Vercel function**: written, not deployed (no authorization yet). `spct-api/index.ts` is type-checked only through its shared modules; its `npm:` imports are Deno-only.
 - **Supabase pooler with the custom `spct_api` login**: expected to work (Supavisor accepts database roles), untested.
@@ -107,12 +137,12 @@ npm run dev            # http://localhost:5173/spct/alumni/ — local PGlite reh
 npx vitest run server  # the API acceptance tests
 ```
 
-The rehearsal keeps its database in `.tmp/pglite` and its generated keys in `.tmp/dev-keys.json` (git-ignored). It opens the event, adds a rehearsal administrator and 60 synthetic registrations. Captured emails (the access codes) show in the app's "Rehearsal only" box. Reset: stop the dev server, delete `.tmp/pglite` and `.tmp/dev-keys.json`.
+The rehearsal keeps its database in `.tmp/pglite` and its generated keys in `.tmp/dev-keys.json` (git-ignored). It opens the event, adds a rehearsal administrator and 60 synthetic registrations. Captured emails (the access codes) show in the app's "Rehearsal only" box. Reset: stop the dev server, delete `.tmp/pglite` and `.tmp/dev-keys.json`. Only one dev server may open a rehearsal database: a second one needs its own, e.g. `SPCT_PGLITE_DIR=.tmp/pglite-c`. Stop the dev server with Ctrl+C rather than killing it, or the database can be left unreadable (then move the folder aside and start again).
 
 ## Cloud development project (pending: needs the project)
 
 1. Create a new, separate Supabase project (not the v1 one). Authentication → turn off public sign-ups, turn on TOTP MFA.
-2. SQL Editor: run every file in `supabase/migrations/` in name order, each once (`20261216000100_spct.sql`, `20261217000100_mail_capture.sql`, `20261217000200_challenge_aliases.sql`).
+2. SQL Editor: run every file in `supabase/migrations/` in name order, each once (`20261216000100_spct.sql`, `20261217000100_mail_capture.sql`, `20261217000200_challenge_aliases.sql`, `20261219000100_display_pairings.sql`).
 3. `node scripts/spct-keys.ts` → keep the output in `.env.development.local` (git-ignored). Put the password into `supabase/setup/runtime_login.sql` and run it once.
 4. `.env.development.local`: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (publishable), `SUPABASE_URL`, `SPCT_POOL_URL=postgresql://spct_api.<ref>:<password>@<pooler-host>:6543/postgres`, the three keys, `SPCT_MAIL_MODE=capture`, `SPCT_DEV_TOOLS=true`, and `SPCT_OWNER_URL` for the owner script only.
 5. `node --env-file=.env.development.local scripts/spct-admin.ts invite you@example.org "Your Name"`, then invite the same email under Authentication → Users. `… spct-admin.ts rehearsal on` opens the event for a rehearsal.
@@ -128,10 +158,15 @@ The rehearsal keeps its database in `.tmp/pglite` and its generated keys in `.tm
 - Milestone B API additions beyond openapi.yaml, each marked in `router.ts`: `GET /orders/buyers` (find a buyer by name or reference without registration access), `POST /orders/lookup` (a scanned pass at the merchandise desk), `GET /products` (hidden products and exact stock for staff), `GET /collections/summary` (the daily worksheet; the contract's Page has no room for totals). `POST /cash-counts` also takes an optional `cashierId` for staff with `all`.
 - Settings added: `payment_methods` (missing = cash only), `sales_from`/`sales_until`, `low_stock` (default 5). The local rehearsal opens sales with all three methods, lists the catalog and records opening stock through the ledger.
 - Orders placed during registration are reserved after the emailed code is entered (an order needs the organizer session), one per attendee. No reservation expiry until the committee chooses a policy.
+- Milestone C API additions beyond openapi.yaml, each marked in `router.ts`: `GET /raffle/summary` (cards and the eligible count for chosen filters), `GET /draws/{id}` (replay), `GET /awards` (winners and claiming), `GET /operations/summary` and `GET /operations/{id}` (overview, shift summary, history), and the display pairing the kit asks to add to the contract: `POST /monitor/pairings`, `POST /monitor/pairings/{id}/revoke`, `POST /display/pair`, `GET /display`. Our migration `display_pairings` is the "dedicated pairing store".
+- Awards have no version column: their state only moves one way (open → claimed or redrawn), so If-Match is 1 while open and 2 after. A station update (`POST /operations`, kind `station_update`) takes the station's version as If-Match. Eligibility filters (batch, registration source) travel with each draw request rather than being stored as event settings, which only `settings` holders may change.
+- `require_checkin` counts as on unless it is explicitly false (drawing among absent people is the riskier default); the other switches stay closed when missing.
+- Pairing a screen is not replayed through Idempotency-Key, like the sign-in exchanges: a stored reply would keep the grant. A screen whose answer was lost asks for a new code.
+- Milestone C screens: v29's "Open LED window" (a popup from the staff browser) is replaced by pairing a separate screen, because a popup would show the projector through the staff session; "Audience view" stays as a labelled preview. Metric cards on the monitor don't change slides (that would be a hidden write). Left out: v29's "Simulate check-in", the raffle CSV export (reports are milestone D) and Event day's Recovery tab and outage drill (offline work is deferred); two contingency-guide entries were reworded so they don't point at it. The raffle's "Start draw" on the stage asks for a confirm first. Eligibility filters live in the raffle desk's browser tab (reset on reload); each draw still stores the filters it used. With repeat wins on, the redraw dialog's replacement count can be one higher than the real pool (the server excludes the absent winner).
 - `POST /products` makes individual items only; bundles and their parts change by reviewed migration.
 - Staff session expiry is noticed on the next profile check (for example when the window regains focus), not on every 401.
 - Mail: only `capture` exists; `sandbox`/`live` refuse to send. No outbox worker yet (the access code is an immediate transactional message, sent after commit).
 
 ## Next
 
-On the cloud project, run the two-connection race tests for milestones A and B; then milestone C (raffle, operations and monitor).
+On the cloud project, run the two-connection race tests for milestones A, B and C; then milestone D (CMS, email and reporting).

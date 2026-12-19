@@ -22,7 +22,7 @@ export interface GatewayOptions {
   }>;
 }
 
-const COOKIE = { guest: "spct_guest", organizer: "spct_session", staff: "spct_staff" } as const;
+const COOKIE = { guest: "spct_guest", organizer: "spct_session", staff: "spct_staff", display: "spct_display" } as const;
 const MAX_BODY = 64 * 1024;
 const GUEST_MAX_AGE = 30 * 24 * 60 * 60;
 const MUTATING = new Set(["POST", "PUT", "PATCH", "DELETE"]);
@@ -98,6 +98,7 @@ export async function handleGateway(request: Request, opts: GatewayOptions): Pro
     guestId,
     organizerToken: cookies[COOKIE.organizer] || undefined,
     staffToken: cookies[COOKIE.staff] || undefined,
+    displayToken: cookies[COOKIE.display] || undefined,
     idempotencyKey: request.headers.get("idempotency-key") ?? undefined,
     ifMatch: request.headers.get("if-match") ?? undefined,
     // The Supabase token only matters to the login exchange; never forward it elsewhere.

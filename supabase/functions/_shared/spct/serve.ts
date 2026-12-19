@@ -62,6 +62,7 @@ export async function serveSigned(deps: ServeDeps, req: Signed): Promise<Served>
       guestId: c.guestId,
       organizerToken: c.organizerToken,
       staffToken: c.staffToken,
+      displayToken: c.displayToken,
       bearer: c.bearer,
       idempotencyKey: c.idempotencyKey,
       ifMatch: c.ifMatch,

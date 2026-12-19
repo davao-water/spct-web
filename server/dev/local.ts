@@ -12,7 +12,7 @@ import { PostgresDb } from "../db/adapters.ts";
 import { openPglite } from "../db/pglite.ts";
 import { inProcessForward, remoteForward } from "../gateway/forward.ts";
 import { handleGateway, type GatewayOptions } from "../gateway/gateway.ts";
-import { addRehearsalStaff, openForRehearsal, stockForRehearsal } from "../rehearsal.ts";
+import { addRehearsalStaff, openForRehearsal, prizesForRehearsal, stockForRehearsal } from "../rehearsal.ts";
 import { seedSynthetic } from "../synthetic.ts";
 
 type Env = Record<string, string | undefined>;
@@ -50,12 +50,15 @@ async function build(env: Env): Promise<GatewayOptions> {
   // Nothing configured: a rehearsal on PGlite, kept in .tmp/pglite between runs.
   const merged: Env = { SPCT_DEV_TOOLS: "true", SPCT_REQUIRE_MFA: "false", ...rehearsalKeys(), ...env };
   const cfg = loadConfig((k) => merged[k], "pglite", true);
-  const dataDir = join(TMP, "pglite");
+  // SPCT_PGLITE_DIR (relative to the project) gives a second dev server its own rehearsal database:
+  // two servers must never open the same PGlite folder.
+  const dataDir = env.SPCT_PGLITE_DIR ? join(process.cwd(), env.SPCT_PGLITE_DIR) : join(TMP, "pglite");
   const fresh = !existsSync(dataDir);
   const { pg, db } = await openPglite(dataDir);
-  // Both are idempotent, so a rehearsal database made before milestone B gains sales and stock too.
+  // All idempotent, so an older rehearsal database gains sales, stock and prizes too.
   await openForRehearsal(pg);
   await stockForRehearsal(pg);
+  await prizesForRehearsal(pg);
   if (fresh) {
     await addRehearsalStaff(pg, cfg.lookupKey, { email: "rehearsal.admin@example.org", name: "Rehearsal Admin", role: "super_administrator" });
     await seedSynthetic(db, cfg, 60);
@@ -73,7 +76,12 @@ async function build(env: Env): Promise<GatewayOptions> {
 const holder = globalThis as unknown as { __spctGateway?: Promise<GatewayOptions> };
 
 export async function handleNode(req: IncomingMessage, res: ServerResponse, env: Env) {
-  holder.__spctGateway ??= build(env);
+  // A failed start (say, another dev server holds .tmp/pglite) is tried again on the next request,
+  // instead of every request failing until restart.
+  holder.__spctGateway ??= build(env).catch((e) => {
+    holder.__spctGateway = undefined;
+    throw e;
+  });
   const options = await holder.__spctGateway;
   const chunks: Buffer[] = [];
   for await (const chunk of req) chunks.push(chunk as Buffer);

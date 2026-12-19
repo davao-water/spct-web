@@ -16,6 +16,11 @@ import {
   undoRelease,
 } from "./handlers/orders.ts";
 import { adjustStock, catalog, createProduct, listInventory, listProducts, updateProduct } from "./handlers/stock.ts";
+import { createPairing, displayFeed, monitorSnapshot, pairDisplay, revokePairing, updateDisplay } from "./handlers/monitor.ts";
+import { createRecord, getOperation, listOperations, operationsSummary, updateRecord } from "./handlers/operations.ts";
+import {
+  createPrize, getDraw, listAwards, listDraws, listPrizes, raffleSummary, redraw, releasePrize, runDraw, updatePrize,
+} from "./handlers/raffle.ts";
 import type { ApiRequest, Handler, HandlerResult } from "./handlers/types.ts";
 
 interface Route {
@@ -34,7 +39,7 @@ function route(method: string, path: string, handler: Handler): Route {
   return { method, pattern: new RegExp(`^${source}$`), keys, handler };
 }
 
-// The milestone A and B operations from openapi.yaml, plus the few marked extensions. Each handler checks its own access.
+// The milestone A, B and C operations from openapi.yaml, plus the few marked extensions. Each handler checks its own access.
 // The first route matching both path and method wins, so a fixed path sits before a {id} one.
 const ROUTES: Route[] = [
   route("GET", "/events/{event}/public", eventHome),
@@ -83,6 +88,28 @@ const ROUTES: Route[] = [
   route("GET", "/events/{event}/products", listProducts), // extension: hidden products and exact stock for staff
   route("POST", "/events/{event}/products", createProduct),
   route("PATCH", "/events/{event}/products/{id}", updateProduct),
+  // Milestone C: raffle, live monitor and venue display, event day.
+  route("GET", "/events/{event}/prizes", listPrizes),
+  route("POST", "/events/{event}/prizes", createPrize),
+  route("PATCH", "/events/{event}/prizes/{id}", updatePrize),
+  route("GET", "/events/{event}/raffle/summary", raffleSummary), // extension: cards and the eligible count for chosen filters
+  route("GET", "/events/{event}/draws", listDraws),
+  route("POST", "/events/{event}/draws", runDraw),
+  route("GET", "/events/{event}/draws/{id}", getDraw), // extension: a stored draw, for replay (never draws)
+  route("GET", "/events/{event}/awards", listAwards), // extension: winners and claiming
+  route("POST", "/events/{event}/awards/{id}/redraw", redraw),
+  route("POST", "/events/{event}/awards/{id}/claim", releasePrize),
+  route("GET", "/events/{event}/monitor", monitorSnapshot),
+  route("PATCH", "/events/{event}/monitor", updateDisplay),
+  route("POST", "/events/{event}/monitor/pairings", createPairing), // extension: display pairing (Workflows.md asks to extend the contract)
+  route("POST", "/events/{event}/monitor/pairings/{id}/revoke", revokePairing), // extension
+  route("POST", "/events/{event}/display/pair", pairDisplay), // extension: the venue screen redeems its code
+  route("GET", "/events/{event}/display", displayFeed), // extension: the public-safe projection, display grant only
+  route("GET", "/events/{event}/operations", listOperations),
+  route("POST", "/events/{event}/operations", createRecord),
+  route("GET", "/events/{event}/operations/summary", operationsSummary), // extension: overview and shift summary
+  route("GET", "/events/{event}/operations/{id}", getOperation), // extension: a record with its history
+  route("PATCH", "/events/{event}/operations/{id}", updateRecord),
   // Local development only; both refuse unless the server runs with SPCT_DEV_TOOLS.
   route("POST", "/events/{event}/dev/login", devLogin),
   route("GET", "/events/{event}/dev/mail", devMail),

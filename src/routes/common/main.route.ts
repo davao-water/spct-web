@@ -46,6 +46,20 @@ export const merchInventoryPath = `${adminMerchPath}/inventory`;
 export const merchCollectionsPath = `${adminMerchPath}/collections`;
 export const merchReleasingPath = `${adminMerchPath}/releasing`;
 
+// Version 2 (milestone C): raffle, live monitor and venue display, event day.
+// raffleDrawPath and rafflePrizesPath (below) are shared with v1.
+export const raffleWinnersPath = `${rafflePath}/winners`;
+export const raffleHistoryPath = `${rafflePath}/history`;
+export const raffleEligibilityPath = `${rafflePath}/eligibility`;
+export const monitorPath = `${adminPath}/monitor`;
+export const eventDayPath = `${adminPath}/event-day`;
+export const eventDayOverviewPath = `${eventDayPath}/overview`;
+export const eventDayReadinessPath = `${eventDayPath}/readiness`;
+export const eventDayIncidentsPath = `${eventDayPath}/incidents`;
+export const eventDayHandoverPath = `${eventDayPath}/handover`;
+/** The venue screen: full screen, outside the public layout, paired by code. */
+export const displayPath = `${appPath}/display`;
+
 export const registrantDetailPath = (registrantId: string) =>
   `${registrantsPath}/${registrantId}`;
 export const registrantsAllPath = `${registrantsPath}/all`;

@@ -1,5 +1,5 @@
 import { redirect } from "react-router";
-import { LuLayoutDashboard, LuListOrdered, LuScanLine, LuShoppingBag, LuUsers } from "react-icons/lu";
+import { LuClipboardCheck, LuGift, LuLayoutDashboard, LuListOrdered, LuMonitorPlay, LuScanLine, LuShoppingBag, LuUsers } from "react-icons/lu";
 import type { IRoute } from "../models/common/route.model";
 import StaffDashboard from "../pages/spct/dashboard/StaffDashboard";
 import Registrations from "../pages/spct/registrations/Registrations";
@@ -12,13 +12,28 @@ import MerchProducts from "../pages/spct/merch/MerchProducts";
 import MerchInventory from "../pages/spct/merch/MerchInventory";
 import MerchCollections from "../pages/spct/merch/MerchCollections";
 import MerchReleasing from "../pages/spct/merch/MerchReleasing";
+import RaffleDraw from "../pages/spct/raffle/RaffleDraw";
+import RafflePrizes from "../pages/spct/raffle/RafflePrizes";
+import RaffleWinners from "../pages/spct/raffle/RaffleWinners";
+import RaffleHistory from "../pages/spct/raffle/RaffleHistory";
+import RaffleEligibility from "../pages/spct/raffle/RaffleEligibility";
+import LiveMonitor from "../pages/spct/monitor/LiveMonitor";
+import EventDayOverview from "../pages/spct/eventday/EventDayOverview";
+import EventDayReadiness from "../pages/spct/eventday/EventDayReadiness";
+import EventDayIncidents from "../pages/spct/eventday/EventDayIncidents";
+import EventDayHandover from "../pages/spct/eventday/EventDayHandover";
 import {
   adminBatchesPath,
   adminMerchPath,
   checkInStationPath,
   checkInPath,
   dashboardPath,
+  eventDayOverviewPath,
+  eventDayPath,
   merchOrdersPath,
+  monitorPath,
+  raffleDrawPath,
+  rafflePath,
   registrationsAllPath,
   registrationsPath,
 } from "./common/main.route";
@@ -44,8 +59,8 @@ const openTab = (path: string): IRoute => ({
  * - `permissions` shows an entry only to staff holding one of them (see
  *   ProtectedLayout); the server checks every request anyway.
  *
- * Version 2, milestone A (registration to gate) and B (merchandise). The v1 pages (payments,
- * raffle, CMS, reports, settings) stay in the repository, unrouted.
+ * Version 2, milestones A (registration to gate), B (merchandise) and C (raffle, monitor, event day).
+ * The v1 pages (payments, v1 raffle, CMS, reports, settings) stay in the repository, unrouted.
  */
 export const protectedViewsRoutes: IRoute[] = [
   openTab(dashboardPath),
@@ -109,6 +124,43 @@ export const protectedViewsRoutes: IRoute[] = [
       { key: "inventory", path: "inventory", label: "Inventory", permissions: ["orders", "stock"], Component: MerchInventory },
       { key: "collections", path: "collections", label: "Collections", permissions: ["own", "all"], Component: MerchCollections },
       { key: "releasing", path: "releasing", label: "Releasing", permissions: ["release"], Component: MerchReleasing },
+    ],
+  },
+  {
+    key: "raffle",
+    path: rafflePath,
+    label: "Raffle",
+    icon: LuGift,
+    permissions: ["raffle"],
+    children: [
+      openTab(raffleDrawPath),
+      { key: "draw", path: "draw", label: "Draw", Component: RaffleDraw },
+      { key: "prizes", path: "prizes", label: "Prizes", Component: RafflePrizes },
+      { key: "winners", path: "winners", label: "Winners & claiming", Component: RaffleWinners },
+      { key: "history", path: "history", label: "Draw history", Component: RaffleHistory },
+      { key: "eligibility", path: "eligibility", label: "Eligibility", Component: RaffleEligibility },
+    ],
+  },
+  {
+    key: "monitor",
+    path: monitorPath,
+    label: "Live event monitor",
+    icon: LuMonitorPlay,
+    permissions: ["monitor"],
+    Component: LiveMonitor,
+  },
+  {
+    key: "event-day",
+    path: eventDayPath,
+    label: "Event day",
+    icon: LuClipboardCheck,
+    permissions: ["operations"],
+    children: [
+      openTab(eventDayOverviewPath),
+      { key: "overview", path: "overview", label: "Overview", Component: EventDayOverview },
+      { key: "readiness", path: "readiness", label: "Readiness", Component: EventDayReadiness },
+      { key: "incidents", path: "incidents", label: "Incidents", Component: EventDayIncidents },
+      { key: "handover", path: "handover", label: "Handover", Component: EventDayHandover },
     ],
   },
 ];

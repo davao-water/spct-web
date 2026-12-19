@@ -21,6 +21,8 @@ export interface Ctx {
   guestId: string;
   organizerToken?: string;
   staffToken?: string;
+  /** The venue display's grant (display_pairings), never a staff or organizer session. */
+  displayToken?: string;
   /** Supabase access token, only on the staff login exchange. */
   bearer?: string;
   idempotencyKey?: string;
@@ -30,10 +32,12 @@ export interface Ctx {
 }
 
 export type SessionKind = "organizer" | "staff";
+/** Cookies the gateway keeps: the two sessions plus the display grant. */
+export type CookieKind = SessionKind | "display";
 
 /** Cookie changes the gateway applies; the Edge API never sets cookies itself. */
 export interface SessionOp {
-  kind: SessionKind;
+  kind: CookieKind;
   /** null clears the cookie. */
   token: string | null;
   maxAge?: number;

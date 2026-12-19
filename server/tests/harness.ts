@@ -84,6 +84,7 @@ export class Browser {
   guestId = crypto.randomUUID();
   organizer?: string;
   staffToken?: string;
+  displayToken?: string;
 
   private readonly env: Env;
   private readonly slug: string;
@@ -103,6 +104,7 @@ export class Browser {
       guestId: this.guestId,
       organizerToken: this.organizer,
       staffToken: this.staffToken,
+      displayToken: this.displayToken,
       bearer: opts.bearer,
       idempotencyKey: method === "GET" ? undefined : (opts.key ?? randomToken(18)),
       ifMatch: opts.ifMatch === undefined ? undefined : String(opts.ifMatch),
@@ -111,6 +113,7 @@ export class Browser {
     const reply = await handle(ctx, { method, url: `/events/${this.slug}${path}`, body, nonce: opts.nonce ?? crypto.randomUUID() });
     for (const s of reply.sessions ?? []) {
       if (s.kind === "organizer") this.organizer = s.token ?? undefined;
+      else if (s.kind === "display") this.displayToken = s.token ?? undefined;
       else this.staffToken = s.token ?? undefined;
     }
     return reply;
