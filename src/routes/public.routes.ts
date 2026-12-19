@@ -10,8 +10,10 @@ import Sponsors from "../pages/public/sponsors/Sponsors";
 import Faqs from "../pages/public/faqs/Faqs";
 import RegisterDetails from "../pages/public/register/RegisterDetails";
 import RegisterClassmates from "../pages/public/register/RegisterClassmates";
+import RegisterMerchandise from "../pages/public/register/RegisterMerchandise";
 import RegisterReview from "../pages/public/register/RegisterReview";
 import RegisterPasses from "../pages/public/register/RegisterPasses";
+import Merchandise from "../pages/public/merchandise/Merchandise";
 import MyRegistration from "../pages/public/my-registration/MyRegistration";
 import Announcements from "../pages/public/announcements/Announcements";
 import Article from "../pages/public/announcements/Article";
@@ -20,7 +22,7 @@ import { createPublicPlaceholder } from "../pages/public/PublicPlaceholder";
 import { REGISTER_STEPS, stepPath } from "../hook/public/register.steps";
 import { appPath, myRegistrationPath } from "./common/main.route";
 
-const STEP_PAGES = [RegisterDetails, RegisterClassmates, RegisterReview, RegisterPasses];
+const STEP_PAGES = [RegisterDetails, RegisterClassmates, RegisterMerchandise, RegisterReview, RegisterPasses];
 
 /**
  * The registrant-facing site, at the app's root. Open to everyone; My
@@ -41,6 +43,7 @@ export const publicRoutes: IRoute[] = [
       { path: "announcements/:slug", Component: Article },
       { path: "sponsors", Component: Sponsors },
       { path: "faqs", Component: Faqs },
+      { path: "merchandise", Component: Merchandise },
       { path: "contact", Component: createPublicPlaceholder("Contact") },
       { path: "privacy", Component: createPublicPlaceholder("Privacy Notice") },
       { path: "terms", Component: createPublicPlaceholder("Event Terms") },

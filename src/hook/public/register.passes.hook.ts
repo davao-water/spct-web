@@ -4,11 +4,12 @@ import { useRegistrationDraftStore } from "../../store/data/public/registration.
 import { useMyRegistration } from "../data/spct/spct.hook";
 import { useAccessCodeHook, useResendCooldown } from "./access.code.hook";
 import { usePassesHook } from "./passes.hook";
+import { useRegisterOrdersHook } from "./register.orders.hook";
 import { useRehearsalMailHook } from "./rehearsal.mail.hook";
 import { stepPath } from "./register.steps";
 
 /**
- * Step 4: the acknowledgement, then the emailed code, then the passes. The passes only show once
+ * Step 5: the acknowledgement, then the emailed code, then the passes and the merchandise reservations. The passes only show once
  * this browser is signed in to this very group (a code for another group doesn't count).
  */
 export const useRegisterPassesHook = () => {
@@ -31,6 +32,7 @@ export const useRegisterPassesHook = () => {
   const registration = verified ? mine.data : undefined;
   const passes = usePassesHook(registration);
   const waiting = registration?.attendees.filter((a) => a.status === "review") ?? [];
+  const merch = useRegisterOrdersHook(registration);
 
   const verify = () => {
     if (done) void access.verifyCode(done.challengeId);
@@ -64,6 +66,7 @@ export const useRegisterPassesHook = () => {
     resent,
     resendIn,
     rehearsal,
+    merch,
     ...passes,
     startOver: () => {
       reset();

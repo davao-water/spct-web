@@ -38,6 +38,14 @@ export const adminBatchesPath = `${adminPath}/batches`;
 export const checkInStationPath = `${checkInPath}/station`;
 export const checkInArrivalsPath = `${checkInPath}/arrivals`;
 
+// Version 2 (milestone B): merchandise, offline collections and pickup.
+export const adminMerchPath = `${adminPath}/merchandise`;
+export const merchOrdersPath = `${adminMerchPath}/orders`;
+export const merchProductsPath = `${adminMerchPath}/products`;
+export const merchInventoryPath = `${adminMerchPath}/inventory`;
+export const merchCollectionsPath = `${adminMerchPath}/collections`;
+export const merchReleasingPath = `${adminMerchPath}/releasing`;
+
 export const registrantDetailPath = (registrantId: string) =>
   `${registrantsPath}/${registrantId}`;
 export const registrantsAllPath = `${registrantsPath}/all`;
@@ -64,12 +72,15 @@ export const faqsPath = `${appPath}/faqs`;
 export const contactPath = `${appPath}/contact`;
 export const privacyPath = `${appPath}/privacy`;
 export const termsPath = `${appPath}/terms`;
+// Milestone B: the donation-backed merchandise shop (no online payment).
+export const merchandisePath = `${appPath}/merchandise`;
 
 export const registerPath = `${appPath}/register`;
 export const registerConfirmedPath = `${registerPath}/confirmed`;
 // The v2 wizard's steps (register.steps.ts); the last shows the passes.
 export const registerDetailsPath = `${registerPath}/details`;
 export const registerClassmatesPath = `${registerPath}/classmates`;
+export const registerMerchandisePath = `${registerPath}/merchandise`;
 export const registerReviewPath = `${registerPath}/review`;
 export const registerPassesPath = `${registerPath}/passes`;
 

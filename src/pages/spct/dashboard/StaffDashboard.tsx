@@ -66,6 +66,21 @@ const StaffDashboard = () => {
         </section>
       </div>
 
+      {d?.merch && (
+        <>
+          <h2 className={styles.drawerSection}>Merchandise</h2>
+          <div className={styles.tiles}>
+            {h.merchTiles.map((t) => (
+              <section key={t.title} className={`${card} ${stat.stat}`}>
+                <h3 className={stat.statTitle}>{t.title}</h3>
+                <span className={stat.statValue}>{formatCount(t.value)}</span>
+                <span className={stat.statFoot}>{t.foot}</span>
+              </section>
+            ))}
+          </div>
+        </>
+      )}
+
       <section className={card} aria-labelledby="by-source">
         <div className={cms.cardHead}>
           <h2 id="by-source" className={cms.cardTitle}>Registrations by source</h2>

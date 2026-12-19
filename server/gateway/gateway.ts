@@ -99,6 +99,7 @@ export async function handleGateway(request: Request, opts: GatewayOptions): Pro
     organizerToken: cookies[COOKIE.organizer] || undefined,
     staffToken: cookies[COOKIE.staff] || undefined,
     idempotencyKey: request.headers.get("idempotency-key") ?? undefined,
+    ifMatch: request.headers.get("if-match") ?? undefined,
     // The Supabase token only matters to the login exchange; never forward it elsewhere.
     bearer: route.endsWith("/staff/login") ? request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") : undefined,
   };

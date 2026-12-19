@@ -40,8 +40,22 @@ export interface EventSettings {
   /** Optional windows (ISO timestamps); outside them the switch counts as off. */
   online_from?: string;
   online_until?: string;
+  sales_from?: string;
+  sales_until?: string;
+  /** Enabled offline payment methods. Missing: cash only. */
+  payment_methods?: PaymentMethod[];
+  /** "Low stock" when this many or fewer units are free. */
+  low_stock?: number;
   consent_version?: string;
 }
+
+export type PaymentMethod = "cash" | "gcash" | "bank";
+export const PAYMENT_METHODS: PaymentMethod[] = ["cash", "gcash", "bank"];
+
+export const paymentMethods = (event: EventRow): PaymentMethod[] =>
+  (event.settings.payment_methods ?? ["cash"]).filter((m) => PAYMENT_METHODS.includes(m));
+
+export const lowStock = (event: EventRow) => event.settings.low_stock ?? 5;
 
 export async function loadEvent({ tx, eventId }: Scope): Promise<EventRow> {
   const row = await one<EventRow>(
@@ -56,12 +70,12 @@ export async function loadEvent({ tx, eventId }: Scope): Promise<EventRow> {
 
 type Switch = "online" | "walk" | "gate" | "sales" | "draw" | "wall";
 
-/** A switch is on only while the event is live, the switch is true and (for online) inside its window. */
+/** A switch is on only while the event is live, the switch is true and (for online and sales) inside its window. */
 export function isOpen(event: EventRow, key: Switch, now: Date): boolean {
   if (event.state !== "live" || event.settings[key] !== true) return false;
-  if (key === "online") {
-    const from = event.settings.online_from ? Date.parse(event.settings.online_from) : -Infinity;
-    const until = event.settings.online_until ? Date.parse(event.settings.online_until) : Infinity;
+  if (key === "online" || key === "sales") {
+    const from = event.settings[`${key}_from`] ? Date.parse(event.settings[`${key}_from`]!) : -Infinity;
+    const until = event.settings[`${key}_until`] ? Date.parse(event.settings[`${key}_until`]!) : Infinity;
     if (now.getTime() < from || now.getTime() >= until) return false;
   }
   return true;

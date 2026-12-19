@@ -9,6 +9,11 @@ The domain API, its database rules, the public registration, My Registration and
 
 Checks on 2026-12-17: `npx eslint .` clean; `npx vitest run` 18 files, 117 tests pass (30 of them the API in `server/`); `npm run build` passes (only the bundle-size warning).
 
+**Milestone B — fundraising: built and rehearsed locally; cloud run pending.**
+Products, sizes and bundles, reservations, offline collection (cash, GCash, bank transfer: recorded by staff, never charged online), pickup with partial releases, returns, payment reversal, stock adjustment, the stock ledger and the daily cash worksheet. 18 acceptance tests in `server/tests/milestone-b.test.ts` pass (48 API tests in all). The public shop, bag, registration step and My Registration orders, and the staff Merchandise page were walked in a browser against the local rehearsal, including the kit's ₱5,000 Complete-bundle example.
+
+Checks on 2026-12-18: `npx eslint .` clean; `npx vitest run` 21 files, 149 tests pass; `npm run build` passes (only the bundle-size warning).
+
 ## Screens (milestone A)
 
 Public (the approved "Maroon Fiesta" design kept):
@@ -25,6 +30,15 @@ Staff (admin design kept; sections shown by permission, every action re-checked 
 - **Check-in**: Station (station picker, scan input that keeps focus, find by name with an ID check before admitting, walk-in form) and Arrivals (recent arrivals, undo with a reason).
 
 v1 admin pages and the v1 header notifications/event selector/search are unrouted on this branch; their files remain.
+
+## Screens (milestone B)
+
+Public:
+- **Merch** (`/spct/alumni/merchandise`): "Homecoming merchandise", filters All / Bundles / Apparel / Accessories, product cards with the kit's own product photos (extracted from the reference page, cropped the same way), a details dialog with a size choice for each part that has sizes, and **My bag** (kept for the browser session; clear with undo). Without open sales the catalog shows with "Reservations open soon".
+- **Register** now has five steps: Your details → Classmates → **Merchandise** ("Skip this step to attend for free…"; add items per attending person, or copy the bag to the first attendee) → Review (with a Merchandise section) → Passes. After the emailed code, one order per person is reserved and shown as "Reserved · ORD-… · ₱… · Unpaid"; a person still waiting for a quick check, or a refused order (price changed, sold out), gets a message and a link to My Registration, and never blocks the passes.
+- **My Registration**: a Merchandise section with each order's status (unpaid/paid, ready, partly claimed, claimed, with released counts per part), "Add merchandise" while sales are open, and the note that the committee records payment in person.
+
+Staff — **Merchandise** (shown with orders, stock, own or all), as in v29: metric cards, a "Petrean pass" strip that finds a person's orders from a scanned pass, and tabs **Orders** (search, filters, paging, new order with a buyer search and a size per part, order drawer with payment and handover evidence, record payment, cancel, reverse, mark ready, release, undo last release, receipt), **Products** (add item, edit price/listing/sizes), **Inventory** (on hand, reserved, released, available, low and "check" flags, adjust with a reason), **Collections** (daily reconciliation per Manila day and cashier, count cash, payment register) and **Releasing**. The Dashboard shows merchandise counts to staff with `orders`.
 
 ## Stack mapping (kit → this repository)
 
@@ -65,9 +79,22 @@ The kit allows keeping an existing stack "where practical" with the mapping docu
 - MFA required; unknown accounts refused; invited account linked on first login; permissions enforced server-side; contact details masked without `contact`; batch coordinator limited to their year and to names; a second event's ids and sessions don't work in the first; replayed envelopes refused.
 - Gateway: CSRF and origin required for writes; cookies HttpOnly/Secure/SameSite=Strict; logout clears; oversized bodies refused before forwarding.
 
+## Completed scenarios, milestone B (`server/tests/milestone-b.test.ts`)
+
+18 tests, all passing (2026-12-18). After every step the test checks that each SKU's on-hand and reserved equal the sum of its stock movements, that reserved equals what open orders still hold, and that nothing went negative.
+- All 12 catalog entries listed at their own prices; bundles resolved on the server (Complete = cap, T-shirt, sports tumbler, tote, golf umbrella); the public catalog shows availability, never counts. Each entry reserved once, one variant per part, a bundle at its own price (₱5,000, not the ₱5,500 retail sum).
+- The last medium shirt, wanted by a Complete bundle and a single tee: whichever comes first gets it, the other is refused with `out_of_stock`, and the refused bundle takes no cap, tumbler, tote or umbrella.
+- Refused: quantity zero, hidden products, a size given for the wrong part, the same line twice, a stale quote (`price_changed`), an inactive owner, an organizer ordering for another group, orders while sales are closed.
+- The Workflows.md example: Complete with a medium shirt, ₱5,000 cash → one collection; everything but the umbrella handed over → partial; the umbrella → claimed; collections unchanged; who received the money and who released each handover, with times, on the order and in the audit log.
+- Exactly one full payment: partial and excess amounts, a second payment, a cancelled order, a missing transfer reference, a reused reference (normalized: "gc 1234-5678" = "GC12345678") and a method the event hasn't enabled are refused. A stale version gets 412, a missing one 428.
+- Reversal needs the `reverse` permission, a reason and zero released units (a cashier gets 403; with a release outstanding, `items_released`). Handover then reversal and reversal then handover each leave one consistent result; the reversed payment and the undone release stay on record; goods stay reserved for the unpaid order.
+- Partial pickup, full claim, return of the latest handover (stock back to on-hand and reserved), re-release; repeated components in one handover are added together before the limit check.
+- Cash worksheet per cashier and Manila business day: expected cash = cash taken minus cash reversals posted that day; a count that differs needs a note; corrections are new counts, all kept; a cashier sees only their own collections, an auditor sees all.
+- Stock adjustments need a reason and can't go below what is reserved; only `stock` holders change prices (an attendance operator and a cashier get 403); placed orders keep their price snapshot. A new product is hidden until listed. Another event's order and stock ids answer 404.
+
 ## Not yet verified (commands not run)
 
-- **Concurrency on real Postgres.** PGlite has one connection, so the two-gate race and concurrent classmate additions ran serialised. The code locks the attendee/group row and the partial unique indexes back it up, but the kit's two-connection barrier tests still need the cloud project.
+- **Concurrency on real Postgres.** PGlite has one connection, so the two-gate race, concurrent classmate additions, the last-shirt race and release-versus-reversal ran serialised. Reservations lock every SKU in ascending id order; payments, releases, reversals and cancellations lock the order row first. The code locks the attendee/group row and the partial unique indexes back it up, but the kit's two-connection barrier tests still need the cloud project.
 - **`tests/supabase.sql`, `tests/check.py`, `tests/contract.py`** from the kit: need psql/Python, not installed.
 - **Edge Function deploy and the Vercel function**: written, not deployed (no authorization yet). `spct-api/index.ts` is type-checked only through its shared modules; its `npm:` imports are Deno-only.
 - **Supabase pooler with the custom `spct_api` login**: expected to work (Supavisor accepts database roles), untested.
@@ -98,9 +125,13 @@ The rehearsal keeps its database in `.tmp/pglite` and its generated keys in `.tm
 - Duplicate merge is not built: staff can mark a pair distinct; "merge" answers 501 rather than half-merging.
 - Contact edits (`editMyContact`) are not built: changing the email needs verification of the new address first.
 - Access codes: our migration `challenge_aliases` lets a throttled code request return a fresh id that resolves to the group's latest usable code (the kit's throttle otherwise returned an id no code could match). The registration page also waits 60 s before offering a new code.
+- Milestone B API additions beyond openapi.yaml, each marked in `router.ts`: `GET /orders/buyers` (find a buyer by name or reference without registration access), `POST /orders/lookup` (a scanned pass at the merchandise desk), `GET /products` (hidden products and exact stock for staff), `GET /collections/summary` (the daily worksheet; the contract's Page has no room for totals). `POST /cash-counts` also takes an optional `cashierId` for staff with `all`.
+- Settings added: `payment_methods` (missing = cash only), `sales_from`/`sales_until`, `low_stock` (default 5). The local rehearsal opens sales with all three methods, lists the catalog and records opening stock through the ledger.
+- Orders placed during registration are reserved after the emailed code is entered (an order needs the organizer session), one per attendee. No reservation expiry until the committee chooses a policy.
+- `POST /products` makes individual items only; bundles and their parts change by reviewed migration.
 - Staff session expiry is noticed on the next profile check (for example when the window regains focus), not on every 401.
 - Mail: only `capture` exists; `sandbox`/`live` refuse to send. No outbox worker yet (the access code is an immediate transactional message, sent after commit).
 
 ## Next
 
-Finish milestone A on the cloud project (concurrency tests, deploy rehearsal), then milestone B (merchandise, offline collections, releases).
+On the cloud project, run the two-connection race tests for milestones A and B; then milestone C (raffle, operations and monitor).

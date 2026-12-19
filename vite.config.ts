@@ -91,5 +91,9 @@ export default defineConfig(({ mode }) => ({
     // Every worker asks the one Vite server to compile the vanilla-extract
     // styles; with a worker per core it falls behind and workers time out.
     maxWorkers: 4,
+    // The API tests open a fresh PGlite and run every migration before each test;
+    // with several files at once that can pass the 10 s default.
+    hookTimeout: 60_000,
+    testTimeout: 30_000,
   },
 }));

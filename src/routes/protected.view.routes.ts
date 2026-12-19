@@ -1,5 +1,5 @@
 import { redirect } from "react-router";
-import { LuLayoutDashboard, LuListOrdered, LuScanLine, LuUsers } from "react-icons/lu";
+import { LuLayoutDashboard, LuListOrdered, LuScanLine, LuShoppingBag, LuUsers } from "react-icons/lu";
 import type { IRoute } from "../models/common/route.model";
 import StaffDashboard from "../pages/spct/dashboard/StaffDashboard";
 import Registrations from "../pages/spct/registrations/Registrations";
@@ -7,11 +7,18 @@ import Duplicates from "../pages/spct/registrations/Duplicates";
 import BatchTotals from "../pages/spct/batches/BatchTotals";
 import CheckInStation from "../pages/spct/checkin/CheckInStation";
 import Arrivals from "../pages/spct/checkin/Arrivals";
+import MerchOrders from "../pages/spct/merch/MerchOrders";
+import MerchProducts from "../pages/spct/merch/MerchProducts";
+import MerchInventory from "../pages/spct/merch/MerchInventory";
+import MerchCollections from "../pages/spct/merch/MerchCollections";
+import MerchReleasing from "../pages/spct/merch/MerchReleasing";
 import {
   adminBatchesPath,
+  adminMerchPath,
   checkInStationPath,
   checkInPath,
   dashboardPath,
+  merchOrdersPath,
   registrationsAllPath,
   registrationsPath,
 } from "./common/main.route";
@@ -37,7 +44,7 @@ const openTab = (path: string): IRoute => ({
  * - `permissions` shows an entry only to staff holding one of them (see
  *   ProtectedLayout); the server checks every request anyway.
  *
- * Version 2, milestone A (registration to gate). The v1 pages (payments,
+ * Version 2, milestone A (registration to gate) and B (merchandise). The v1 pages (payments,
  * raffle, CMS, reports, settings) stay in the repository, unrouted.
  */
 export const protectedViewsRoutes: IRoute[] = [
@@ -89,5 +96,19 @@ export const protectedViewsRoutes: IRoute[] = [
       { key: "arrivals", path: "arrivals", label: "Arrivals", Component: Arrivals },
     ],
   },
+  {
+    key: "merchandise",
+    path: adminMerchPath,
+    label: "Merchandise",
+    icon: LuShoppingBag,
+    permissions: ["orders", "stock", "own", "all"],
+    children: [
+      openTab(merchOrdersPath),
+      { key: "orders", path: "orders", label: "Orders", permissions: ["orders"], Component: MerchOrders },
+      { key: "products", path: "products", label: "Products", permissions: ["orders", "stock"], Component: MerchProducts },
+      { key: "inventory", path: "inventory", label: "Inventory", permissions: ["orders", "stock"], Component: MerchInventory },
+      { key: "collections", path: "collections", label: "Collections", permissions: ["own", "all"], Component: MerchCollections },
+      { key: "releasing", path: "releasing", label: "Releasing", permissions: ["release"], Component: MerchReleasing },
+    ],
+  },
 ];
-

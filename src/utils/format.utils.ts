@@ -14,6 +14,12 @@ const countFormat = new Intl.NumberFormat("en-PH");
 /** "₱1,684,500" — whole pesos, as the design shows amounts. */
 export const formatPeso = (value: number) => pesoFormat.format(value);
 
+const centavoFormat = new Intl.NumberFormat("en-PH", { style: "currency", currency: "PHP", minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/** The v2 API counts money in integer centavos: 500000 → "₱5,000", 12550 → "₱125.50". */
+export const formatCentavos = (centavos: number) =>
+  centavos % 100 === 0 ? pesoFormat.format(centavos / 100) : centavoFormat.format(centavos / 100);
+
 /** "₱42.1k" — for tight spots such as a delta chip. */
 export const formatPesoShort = (value: number) =>
   value >= 1000 ? `₱${(value / 1000).toFixed(1)}k` : formatPeso(value);

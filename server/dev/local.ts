@@ -12,7 +12,7 @@ import { PostgresDb } from "../db/adapters.ts";
 import { openPglite } from "../db/pglite.ts";
 import { inProcessForward, remoteForward } from "../gateway/forward.ts";
 import { handleGateway, type GatewayOptions } from "../gateway/gateway.ts";
-import { addRehearsalStaff, openForRehearsal } from "../rehearsal.ts";
+import { addRehearsalStaff, openForRehearsal, stockForRehearsal } from "../rehearsal.ts";
 import { seedSynthetic } from "../synthetic.ts";
 
 type Env = Record<string, string | undefined>;
@@ -53,8 +53,10 @@ async function build(env: Env): Promise<GatewayOptions> {
   const dataDir = join(TMP, "pglite");
   const fresh = !existsSync(dataDir);
   const { pg, db } = await openPglite(dataDir);
+  // Both are idempotent, so a rehearsal database made before milestone B gains sales and stock too.
+  await openForRehearsal(pg);
+  await stockForRehearsal(pg);
   if (fresh) {
-    await openForRehearsal(pg);
     await addRehearsalStaff(pg, cfg.lookupKey, { email: "rehearsal.admin@example.org", name: "Rehearsal Admin", role: "super_administrator" });
     await seedSynthetic(db, cfg, 60);
   }

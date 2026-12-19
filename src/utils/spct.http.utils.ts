@@ -66,3 +66,6 @@ spctApi.interceptors.response.use(
 
 /** Sends a write with a caller-held key, so a retry after an unknown outcome is the same write. */
 export const withKey = (key: string) => ({ headers: { "Idempotency-Key": key } });
+
+/** A write on a versioned record: the key, plus If-Match with the version the operator was looking at. */
+export const withKeyAndVersion = (key: string, version: number) => ({ headers: { "Idempotency-Key": key, "If-Match": `"${version}"` } });

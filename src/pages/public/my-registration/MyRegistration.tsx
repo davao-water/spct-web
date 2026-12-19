@@ -7,6 +7,7 @@ import CodeForm from "../../../components/public/pass/CodeForm";
 import PassCard from "../../../components/public/pass/PassCard";
 import PrintSheet from "../../../components/public/pass/PrintSheet";
 import RehearsalMail from "../../../components/public/pass/RehearsalMail";
+import MyMerchandise from "../../../components/public/merch/MyMerchandise";
 import ClassmateFields from "../../../components/public/register/ClassmateFields";
 import { requiredMark } from "../../../components/public/register/form.rules";
 import { SENT_GENERIC, useMyRegistrationHook } from "../../../hook/public/my.registration.hook";
@@ -194,6 +195,8 @@ const MyRegistration = () => {
                 )}
               </section>
 
+              <MyMerchandise merch={h.merch} />
+
               <div style={{ borderTop: "1px solid #EDE3D6", paddingTop: 16, display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 12, alignItems: "center" }}>
                 <span className={pub.muted} style={{ fontSize: 14 }}>
                   {r.contact.email} · {r.contact.phone}
@@ -269,7 +272,7 @@ const MyRegistration = () => {
         confirmLoading={h.isCancelling}
         destroyOnHidden
       >
-        <p style={{ marginTop: 0 }}>Their pass stops working. Someone who has already checked in can’t be cancelled.</p>
+        <p style={{ marginTop: 0 }}>Their pass stops working. Someone who has already checked in can’t be cancelled. Merchandise orders stay on file.</p>
         <label htmlFor="cancel-reason" style={{ fontWeight: 800, fontSize: 14 }}>
           Reason<span className={reg.requiredStar} aria-hidden>*</span>
         </label>

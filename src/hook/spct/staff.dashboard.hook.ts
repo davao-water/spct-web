@@ -20,5 +20,15 @@ export const useStaffDashboardHook = () => {
     refetch: () => void dashboard.refetch(),
     presentShare: d ? formatPercent(d.present, d.active) : "",
     sources: sources.map((s) => ({ ...s, width: `${(s.count / largest) * 100}%` })),
+    // Present only for staff who may see orders.
+    merchTiles: d?.merch
+      ? [
+          { title: "Orders", value: d.merch.orders, foot: "Not cancelled" },
+          { title: "Unpaid", value: d.merch.unpaid, foot: "Stock held, waiting for payment" },
+          { title: "Ready for pickup", value: d.merch.ready, foot: "Paid and prepared" },
+          { title: "Partly claimed", value: d.merch.partial, foot: "Some items still to hand over" },
+          { title: "Claimed", value: d.merch.claimed, foot: "Everything handed over" },
+        ]
+      : [],
   };
 };

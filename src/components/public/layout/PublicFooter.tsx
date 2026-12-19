@@ -6,6 +6,7 @@ import {
   batchesPath,
   contactPath,
   faqsPath,
+  merchandisePath,
   myRegistrationPath,
   privacyPath,
   programPath,
@@ -23,6 +24,7 @@ const COLUMNS = [
       { label: "Batches", to: batchesPath },
       { label: "Announcements", to: announcementsPath },
       { label: "Sponsors", to: sponsorsPath },
+      { label: "Merch", to: merchandisePath },
     ],
   },
   {

@@ -64,6 +64,7 @@ export async function serveSigned(deps: ServeDeps, req: Signed): Promise<Served>
       staffToken: c.staffToken,
       bearer: c.bearer,
       idempotencyKey: c.idempotencyKey,
+      ifMatch: c.ifMatch,
       verifyStaffToken: deps.verifyStaffToken,
     },
     { method: req.method.toUpperCase(), url: req.url, body, nonce: envelope.nonce },

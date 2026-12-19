@@ -24,6 +24,8 @@ export interface Ctx {
   /** Supabase access token, only on the staff login exchange. */
   bearer?: string;
   idempotencyKey?: string;
+  /** The If-Match header, for edits that must not overwrite a newer version. */
+  ifMatch?: string;
   verifyStaffToken: (token: string) => Promise<StaffClaims>;
 }
 

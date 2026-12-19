@@ -73,6 +73,13 @@ export async function makeEnv(opts: { open?: boolean } = {}): Promise<Env> {
 }
 
 /** One browser: keeps its cookies (session tokens) the way the gateway would. */
+export interface CallOptions {
+  key?: string;
+  bearer?: string;
+  nonce?: string;
+  ifMatch?: string | number;
+}
+
 export class Browser {
   guestId = crypto.randomUUID();
   organizer?: string;
@@ -86,7 +93,7 @@ export class Browser {
     this.slug = slug;
   }
 
-  async call(method: string, path: string, body?: unknown, opts: { key?: string; bearer?: string; nonce?: string } = {}): Promise<Reply> {
+  async call(method: string, path: string, body?: unknown, opts: CallOptions = {}): Promise<Reply> {
     const ctx: Ctx = {
       db: this.env.db,
       cfg: this.env.cfg,
@@ -98,6 +105,7 @@ export class Browser {
       staffToken: this.staffToken,
       bearer: opts.bearer,
       idempotencyKey: method === "GET" ? undefined : (opts.key ?? randomToken(18)),
+      ifMatch: opts.ifMatch === undefined ? undefined : String(opts.ifMatch),
       verifyStaffToken: verifyTestToken,
     };
     const reply = await handle(ctx, { method, url: `/events/${this.slug}${path}`, body, nonce: opts.nonce ?? crypto.randomUUID() });
@@ -109,7 +117,8 @@ export class Browser {
   }
 
   get = (path: string) => this.call("GET", path);
-  post = (path: string, body?: unknown, opts?: { key?: string; bearer?: string; nonce?: string }) => this.call("POST", path, body, opts);
+  post = (path: string, body?: unknown, opts?: CallOptions) => this.call("POST", path, body, opts);
+  patch = (path: string, body?: unknown, opts?: CallOptions) => this.call("PATCH", path, body, opts);
 }
 
 /** `.data` of a Result body. */

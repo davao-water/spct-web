@@ -2,14 +2,17 @@ import { useNavigate } from "react-router";
 import type { IRegistrationRequest } from "../../models/data/spct/spct.public.request";
 import {
   useRegistrationDraftStore,
+  type IDraftMerchLine,
+  type IPlannedOrder,
   type IRegistrationDraft,
 } from "../../store/data/public/registration.draft.store";
 import { isSpctError, spctErrorMessage } from "../../utils/spct.error.utils";
 import { newIdempotencyKey } from "../../utils/spct.http.utils";
-import { cleanName, personFullName } from "../../utils/registration.utils";
+import { cleanName } from "../../utils/registration.utils";
+import { choicesTotal, comparableName } from "../../utils/merch.utils";
 import { useRegister } from "../data/spct/spct.hook";
-import { useRegisterStepHook } from "./register.hook";
-import { PASSES_STEP, stepOfField, stepPath } from "./register.steps";
+import { draftMerch, draftPeople, useRegisterStepHook, type IDraftPerson } from "./register.hook";
+import { PASSES_STEP, REVIEW_STEP, stepOfField, stepPath } from "./register.steps";
 
 /** The draft as the API takes it. Classmates are left out, not sent empty: the contract wants 1–100 or none. */
 export const toRegistrationRequest = (d: IRegistrationDraft, consentVersion: string): IRegistrationRequest => ({
@@ -26,6 +29,21 @@ export const toRegistrationRequest = (d: IRegistrationDraft, consentVersion: str
   updates: d.updates,
 });
 
+/** One order per person with merchandise, in the list's order, each with its own Idempotency-Key. */
+export const plannedOrders = (people: IDraftPerson[], merch: IDraftMerchLine[]): IPlannedOrder[] =>
+  people
+    .map((p) => ({ person: p, lines: merch.filter((m) => m.owner === p.key) }))
+    .filter((x) => x.lines.length > 0)
+    .map(({ person, lines }) => ({
+      owner: person.key,
+      name: person.name,
+      apiName: person.apiName,
+      unique: people.filter((p) => !p.you && comparableName(p.apiName) === comparableName(person.apiName)).length <= 1,
+      organizer: person.you,
+      lines,
+      key: newIdempotencyKey(),
+    }));
+
 const AUTHORIZE = "Confirm the details and that everyone listed agreed to be registered.";
 
 /**
@@ -34,7 +52,7 @@ const AUTHORIZE = "Confirm the details and that everyone listed agreed to be reg
  * A field the server refuses sends the person back to the step that asks for it.
  */
 export const useRegisterReviewHook = () => {
-  const wizard = useRegisterStepHook(3);
+  const wizard = useRegisterStepHook(REVIEW_STEP);
   const navigate = useNavigate();
   const { draft, event, update, serverErrors } = wizard;
   const fieldErrors = useRegistrationDraftStore((state) => state.fieldErrors);
@@ -45,10 +63,8 @@ export const useRegisterReviewHook = () => {
 
   const register = useRegister();
 
-  const attendees = [
-    ...(draft.attending ? [{ key: "contact", name: personFullName(draft), you: true }] : []),
-    ...draft.classmates.map((c) => ({ key: c.key, name: personFullName(c), you: false })),
-  ];
+  const attendees = draftPeople(draft);
+  const merch = draftMerch(draft);
 
   const submit = async () => {
     if (!event || register.isPending) return;
@@ -64,7 +80,7 @@ export const useRegisterReviewHook = () => {
     setFieldErrors({});
     try {
       const result = await register.mutateAsync({ body, key });
-      finish({ ...result.data, email: body.contact.email!, batch: body.contact.batch, sentAt: Date.now() });
+      finish({ ...result.data, email: body.contact.email!, batch: body.contact.batch, sentAt: Date.now() }, plannedOrders(attendees, merch));
       navigate(stepPath(PASSES_STEP));
     } catch (error) {
       if (isSpctError(error)) {
@@ -75,7 +91,7 @@ export const useRegisterReviewHook = () => {
         if (paths.length) {
           setFieldErrors(fields);
           const first = Math.min(...paths.map(stepOfField));
-          if (first < 3) navigate(stepPath(first));
+          if (first < REVIEW_STEP) navigate(stepPath(first));
         }
       }
     }
@@ -88,6 +104,8 @@ export const useRegisterReviewHook = () => {
   return {
     draft,
     attendees,
+    merch: merch.map((m) => ({ ...m, ownerName: attendees.find((a) => a.key === m.owner)?.name ?? "", amount: m.price * m.quantity })),
+    merchTotal: choicesTotal(merch),
     edit: wizard.edit,
     authorized: draft.authorized,
     setAuthorized: (authorized: boolean) => {

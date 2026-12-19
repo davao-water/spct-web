@@ -4,12 +4,16 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ISpctError } from "../../../models/data/spct/spct.common.model";
+import type { ICatalogResponse } from "../../../models/data/spct/spct.merch.response";
 import type { IEventHomeResponse, IMyRegistrationResponse } from "../../../models/data/spct/spct.public.response";
 import { publicRoutes } from "../../../routes/public.routes";
+import { SpctMerchServices } from "../../../services/data/spct/spct.merch.services";
 import { SpctPublicServices } from "../../../services/data/spct/spct.public.services";
+import { useMerchBagStore } from "../../../store/data/public/merch.bag.store";
 import {
   EMPTY_DRAFT,
   useRegistrationDraftStore,
+  type IPlannedOrder,
   type IRegistrationDraft,
 } from "../../../store/data/public/registration.draft.store";
 
@@ -28,6 +32,10 @@ vi.mock("../../../services/data/spct/spct.public.services", () => ({
   },
 }));
 
+vi.mock("../../../services/data/spct/spct.merch.services", () => ({
+  SpctMerchServices: { catalog: vi.fn(), placeMyOrder: vi.fn() },
+}));
+
 // Not the local rehearsal: no captured-mail box, and no request for the gateway session.
 vi.mock("../../../utils/spct.http.utils", async (original) => ({
   ...(await original<typeof import("../../../utils/spct.http.utils")>()),
@@ -35,6 +43,7 @@ vi.mock("../../../utils/spct.http.utils", async (original) => ({
 }));
 
 const api = vi.mocked(SpctPublicServices);
+const merchApi = vi.mocked(SpctMerchServices);
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -116,14 +125,38 @@ const MINE: IMyRegistrationResponse = {
   ],
   classmateLimit: 10,
   classmatesLeft: 8,
+  orders: [],
 };
+
+const COMPLETE = "p-complete";
+const TEE = "p-tee";
+const CAP = "p-cap";
+const sku = (label: string, available = true) => ({ skuId: `sku-${label}`, label, available, low: false });
+const standard = (productId: string, name: string) => ({ productId, name, qty: 1, variants: [{ ...sku(name), skuId: `sku-${productId}`, label: "Standard" }] });
+const SHIRT_PART = { productId: TEE, name: "Cotton T-shirt", qty: 1, variants: [sku("S"), sku("M"), sku("L"), sku("XL", false)] };
+const CATALOG: ICatalogResponse = {
+  salesOpen: true,
+  methods: ["cash", "gcash", "bank"],
+  products: [
+    {
+      id: COMPLETE, code: "SPCT-01", name: "Complete bundle", category: "Bundles", price: 500000, kind: "bundle", available: true,
+      description: "Embroidered cap, cotton T-shirt, stainless steel bottle, canvas tote and golf umbrella.",
+      options: [standard(CAP, "Embroidered cap"), SHIRT_PART, standard("p-bottle", "Sports tumbler"), standard("p-tote", "Canvas tote"), standard("p-umbrella", "Golf umbrella")],
+    },
+    { id: CAP, code: "SPCT-04", name: "Embroidered cap", category: "Accessories", price: 100000, kind: "item", available: true, options: [standard(CAP, "Embroidered cap")] },
+    { id: TEE, code: "SPCT-05", name: "Cotton T-shirt", category: "Apparel", price: 150000, kind: "item", available: true, options: [SHIRT_PART] },
+  ],
+};
+const COMPLETE_M = ["sku-p-cap", "sku-M", "sku-p-bottle", "sku-p-tote", "sku-p-umbrella"];
 
 let root: Root | undefined;
 beforeEach(() => {
   vi.clearAllMocks();
   api.eventHome.mockResolvedValue(EVENT);
   api.mine.mockRejectedValue(UNAUTHENTICATED);
+  merchApi.catalog.mockResolvedValue(CATALOG);
   useRegistrationDraftStore.getState().reset();
+  useMerchBagStore.setState({ lines: [], previous: undefined });
 });
 afterEach(() => {
   act(() => root?.unmount());
@@ -216,7 +249,11 @@ describe("Registration", () => {
     await waitFor(() => text().includes("Classmates (2 of 10)"));
 
     click("Continue");
+    // Merchandise is optional: skipping it keeps admission free.
+    await waitFor(() => router.state.location.pathname === "/spct/alumni/register/merchandise" && !!buttonNamed("Skip merchandise"));
+    click("Skip merchandise");
     await waitFor(() => router.state.location.pathname === "/spct/alumni/register/review");
+    expect(text()).toContain("No merchandise selected.");
     await waitFor(() => text().includes("Attendees (2)") && text().includes("Admission") && text().includes("Free"));
 
     act(() => document.querySelector<HTMLInputElement>("input[type=checkbox]")!.click());
@@ -241,7 +278,7 @@ describe("Registration", () => {
   }, 30_000);
 
   it("puts a field the server refused back on its step", async () => {
-    seed(2, { ...CONTACT, attending: true });
+    seed(3, { ...CONTACT, attending: true });
     api.register.mockRejectedValue({
       status: 422,
       code: "invalid",
@@ -299,6 +336,144 @@ describe("Registration", () => {
     await waitFor(() => text().includes("Registration isn’t open yet"));
     expect(buttonNamed("Continue")).toBeUndefined();
   }, 20_000);
+});
+
+/** Picks an option in a native select the way a user would. */
+const choose = (selector: string, value: string) => {
+  const field = document.querySelector<HTMLSelectElement>(selector);
+  if (!field) throw new Error(`No select ${selector}. Screen: ${text().slice(0, 800)}`);
+  act(() => {
+    Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")!.set!.call(field, value);
+    field.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+};
+
+const DONE = {
+  reference: "SPCT-7K3Q-9XW2", attendees: 3, passes: 2, review: 1, admissionCentavos: 0 as const, challengeId: "c-1",
+  email: "alex@example.org", batch: 2002, sentAt: Date.now(),
+};
+
+/** The contact attending, Sam (active) and Jo (waiting for a quick check). */
+const MINE_GROUP: IMyRegistrationResponse = {
+  ...MINE,
+  attendees: [
+    { id: "a0", name: "Alex Example", batch: 2002, organizer: true, status: "active", hasPass: true },
+    { id: "a1", name: "Sam Example", batch: 2002, organizer: false, status: "active", hasPass: true },
+    { id: "a2", name: "Jo Example", batch: 2002, organizer: false, status: "review", hasPass: false },
+  ],
+};
+
+const line = (owner: string, productId: string, skuIds: string[], quantity: number, name: string, price: number) => ({
+  key: `${owner}-${productId}`, owner, productId, skuIds, quantity, name, price, sizes: "",
+});
+
+const PLANNED: IPlannedOrder[] = [
+  {
+    owner: "contact", name: "Alex Example", apiName: "Alex Example", unique: true, organizer: true, key: "key-contact-0001",
+    lines: [{ ...line("contact", COMPLETE, COMPLETE_M, 1, "Complete bundle", 500000), fromBag: "bag-1" }],
+  },
+  {
+    owner: "k-sam", name: "Sam Example", apiName: "Sam Example", unique: true, organizer: false, key: "key-sam-000000001",
+    lines: [line("k-sam", TEE, ["sku-L"], 2, "Cotton T-shirt", 150000)],
+  },
+  {
+    owner: "k-jo", name: "Jo Example", apiName: "Jo Example", unique: true, organizer: false, key: "key-jo-0000000001",
+    lines: [line("k-jo", CAP, ["sku-p-cap"], 1, "Embroidered cap", 100000)],
+  },
+];
+
+describe("Registration · merchandise", () => {
+  it("adds a bundle with a shirt size for an attendee and shows it on Review", async () => {
+    seed(2, { ...CONTACT, attending: true, classmates: [{ key: "k-sam", first: "Sam", last: "Example" }] });
+    const router = render("/spct/alumni/register/merchandise");
+    await waitFor(() => !!document.querySelector("#merch-item") && text().includes("Skip this step to attend for free."));
+    expect(text()).toContain("STEP 3 OF 5");
+
+    choose("#merch-owner", "k-sam");
+    choose("#merch-item", COMPLETE);
+    // One size to choose (the shirt); the cap, bottle, tote and umbrella have none. Sold-out sizes can't be picked.
+    await waitFor(() => !!document.querySelector(`#merch-part-${TEE}`));
+    expect(document.querySelectorAll("select[id^='merch-part-']")).toHaveLength(1);
+    expect(document.querySelector<HTMLOptionElement>(`#merch-part-${TEE} option[value='sku-XL']`)?.disabled).toBe(true);
+
+    // Without a size it says so, beside the field.
+    act(() => buttonNamed("Add · ₱5,000")!.click());
+    await waitFor(() => text().includes("Choose a size for the cotton t-shirt."));
+
+    choose(`#merch-part-${TEE}`, "sku-M");
+    act(() => buttonNamed("Add · ₱5,000")!.click());
+    await waitFor(() => text().includes("Merchandise (1)"));
+    expect(useRegistrationDraftStore.getState().draft.merch).toMatchObject([
+      { owner: "k-sam", productId: COMPLETE, skuIds: COMPLETE_M, quantity: 1, price: 500000, sizes: "Cotton T-shirt: M" },
+    ]);
+
+    click("Continue");
+    await waitFor(() => router.state.location.pathname === "/spct/alumni/register/review");
+    await waitFor(() => text().includes("Check your registration") && text().includes("Complete bundle"));
+    const block = document.querySelector("[aria-label='Merchandise']")!.closest("section")!;
+    expect(block.textContent).toContain("Sam Example");
+    expect(block.textContent).toContain("Cotton T-shirt: M");
+    expect(block.textContent).toContain("₱5,000");
+    expect(buttonNamed("Submit registration")).toBeDefined();
+  }, 30_000);
+
+  it("reserves one order per person once the code is entered, and none for someone waiting for review", async () => {
+    useRegistrationDraftStore.setState({ done: DONE, orders: PLANNED });
+    useMerchBagStore.setState({ lines: [{ id: "bag-1", productId: COMPLETE, skuIds: COMPLETE_M, quantity: 1, name: "Complete bundle", price: 500000, sizes: "Cotton T-shirt: M" }] });
+    api.verifyCode.mockImplementation(async () => {
+      api.mine.mockResolvedValue(MINE_GROUP);
+      return { verified: true };
+    });
+    api.pass.mockImplementation(async (id: string) => ({ token: `token-${id}`, name: id === "a0" ? "Alex Example" : "Sam Example", batch: 2002 }));
+    merchApi.placeMyOrder.mockImplementation(async (body) => ({
+      data: { number: body.attendeeId === "a0" ? "ORD-AAAAAA" : "ORD-BBBBBB", total: body.quotedTotal, payment: "unpaid" as const, pickup: null },
+    }));
+
+    render("/spct/alumni/register/passes");
+    await waitFor(() => !!document.querySelector("#access-code"));
+    // Nothing is reserved before the code signs this browser in.
+    expect(merchApi.placeMyOrder).not.toHaveBeenCalled();
+    typeInto(document.querySelector<HTMLInputElement>("#access-code")!, "123456");
+    click("Show my passes");
+
+    await waitFor(() => text().includes("Reserved · ORD-BBBBBB"));
+    expect(merchApi.placeMyOrder).toHaveBeenCalledTimes(2);
+    expect(merchApi.placeMyOrder.mock.calls[0]).toEqual([
+      { attendeeId: "a0", items: [{ productId: COMPLETE, quantity: 1, skuIds: COMPLETE_M }], quotedTotal: 500000 },
+      "key-contact-0001",
+    ]);
+    expect(merchApi.placeMyOrder.mock.calls[1]).toEqual([
+      { attendeeId: "a1", items: [{ productId: TEE, quantity: 2, skuIds: ["sku-L"] }], quotedTotal: 300000 },
+      "key-sam-000000001",
+    ]);
+    expect(text()).toContain("Reserved · ORD-AAAAAA · ₱5,000 · Unpaid");
+    expect(text()).toContain("Reserved · ORD-BBBBBB · ₱3,000 · Unpaid");
+    expect(text()).toContain("You can reserve merchandise for Jo Example after the committee’s quick check.");
+    // The bag line that was reserved leaves the bag.
+    expect(useMerchBagStore.getState().lines).toEqual([]);
+  }, 30_000);
+
+  it("shows a price change for that person without holding back the passes", async () => {
+    useRegistrationDraftStore.setState({ done: DONE, orders: PLANNED.slice(0, 1) });
+    api.verifyCode.mockImplementation(async () => {
+      api.mine.mockResolvedValue(MINE_GROUP);
+      return { verified: true };
+    });
+    api.pass.mockImplementation(async (id: string) => ({ token: `token-${id}`, name: id === "a0" ? "Alex Example" : "Sam Example", batch: 2002 }));
+    merchApi.placeMyOrder.mockRejectedValue({ status: 409, code: "price_changed", message: "Prices changed. The total is now ₱5,500." } satisfies ISpctError);
+
+    render("/spct/alumni/register/passes");
+    await waitFor(() => !!document.querySelector("#access-code"));
+    typeInto(document.querySelector<HTMLInputElement>("#access-code")!, "123456");
+    click("Show my passes");
+
+    await waitFor(() => text().includes("Prices changed. The total is now ₱5,500."));
+    const alert = Array.from(document.querySelectorAll("[role=alert]")).find((a) => a.textContent?.includes("Prices changed"));
+    expect(alert?.textContent).toContain("Reserve in My Registration");
+    await waitFor(() => !!document.querySelector("[aria-label='Pass for Alex Example'] svg"));
+    expect(document.querySelector("[aria-label='Pass for Sam Example']")).not.toBeNull();
+    expect(merchApi.placeMyOrder).toHaveBeenCalledTimes(1);
+  }, 30_000);
 });
 
 describe("My Registration", () => {

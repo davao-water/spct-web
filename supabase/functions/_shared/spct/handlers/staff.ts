@@ -9,6 +9,7 @@ import { decryptField, displayName, emailKey, issuePass } from "../people.ts";
 import { createSession } from "../sessions.ts";
 import { batchLimited, can, requirePermission, requireStaff, type StaffContext } from "../staff.ts";
 import { Fields, isUuid, object, text, uuid } from "../validate.ts";
+import { paging } from "../paging.ts";
 import { errorReply, result, type Handler } from "./types.ts";
 
 async function loginEvent(scope: Scope, staffId: string | null, outcome: string) {
@@ -87,12 +88,6 @@ const SORTS: Record<string, string> = {
   status: "a.status",
 };
 
-function paging(query: URLSearchParams) {
-  const page = Math.max(1, Number.parseInt(query.get("page") ?? "1", 10) || 1);
-  const asked = Number.parseInt(query.get("pageSize") ?? "20", 10);
-  const pageSize = [10, 20, 50, 100].includes(asked) ? asked : 20;
-  return { page, pageSize, offset: (page - 1) * pageSize };
-}
 
 /** Filters then pages. A batch coordinator sees only their years, and only names. */
 export const listAttendees: Handler = async (scope, ctx, req) => {
@@ -378,7 +373,21 @@ export const dashboard: Handler = async (scope, ctx) => {
     `select g.source, count(a.id)::int as n from spct_private.attendees a
      join spct_private.registration_groups g on g.id = a.group_id where a.status = 'active' group by g.source`,
   );
-  return { status: 200, body: result({ ...counts, bySource: Object.fromEntries(sources.map((s) => [s.source, s.n])) }) };
+  const merch = can(staff, "orders")
+    ? (await scope.tx.query<Record<string, number>>(
+        `select count(*) filter (where payment <> 'cancelled')::int as orders,
+                count(*) filter (where payment = 'unpaid')::int as unpaid,
+                count(*) filter (where payment = 'paid')::int as paid,
+                count(*) filter (where pickup = 'ready')::int as ready,
+                count(*) filter (where pickup = 'partial')::int as partial,
+                count(*) filter (where pickup = 'claimed')::int as claimed
+         from spct_private.v_order_status`,
+      ))[0]
+    : undefined;
+  return {
+    status: 200,
+    body: result({ ...counts, bySource: Object.fromEntries(sources.map((s) => [s.source, s.n])), ...(merch ? { merch } : {}) }),
+  };
 };
 
 /** Local rehearsal on PGlite only: signs in as the rehearsal administrator without Supabase Auth. */

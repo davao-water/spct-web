@@ -4,7 +4,10 @@ import { LuTriangleAlert } from "react-icons/lu";
 import { WizardActions } from "../../../components/public/register/WizardParts";
 import { useRegisterReviewHook } from "../../../hook/public/register.review.hook";
 import * as styles from "../../../styles/public/register.css";
+import * as merch from "../../../styles/public/merch.css";
+import { formatCentavos } from "../../../utils/format.utils";
 import { personFullName } from "../../../utils/registration.utils";
+import { MERCH_STEP } from "../../../hook/public/register.steps";
 
 const Block = ({ label, onEdit, children }: { label: string; onEdit: () => void; children: ReactNode }) => (
   <section className={styles.reviewBlock} aria-label={label}>
@@ -18,7 +21,7 @@ const Block = ({ label, onEdit, children }: { label: string; onEdit: () => void;
   </section>
 );
 
-/** Step 3 · Check your registration. */
+/** Step 4 · Check your registration. */
 const RegisterReview = () => {
   const h = useRegisterReviewHook();
   const d = h.draft;
@@ -51,6 +54,34 @@ const RegisterReview = () => {
           ))}
         </ul>
         {!d.attending && <p className={styles.hint} style={{ margin: 0 }}>You’re the contact only, so you won’t get a pass.</p>}
+      </Block>
+
+      <Block label="Merchandise" onEdit={() => h.edit(MERCH_STEP)}>
+        {h.merch.length === 0 ? (
+          <p className={styles.reviewValue}>No merchandise selected.</p>
+        ) : (
+          <>
+            <ul className={merch.orderLines} aria-label="Merchandise">
+              {h.merch.map((m) => (
+                <li key={m.key} className={merch.orderLine}>
+                  <span>
+                    <strong>{m.name}</strong>
+                    <span className={merch.lineSub}>
+                      {" "}
+                      · {m.ownerName}
+                      {m.sizes && <> · {m.sizes}</>} · Qty {m.quantity}
+                    </span>
+                  </span>
+                  <strong className={merch.lineAmount}>{formatCentavos(m.amount)}</strong>
+                </li>
+              ))}
+            </ul>
+            <p className={styles.hint} style={{ margin: 0 }}>
+              Reserved for each person once you enter the emailed code. Merchandise total {formatCentavos(h.merchTotal)}, paid to the
+              committee in person or as arranged with them.
+            </p>
+          </>
+        )}
       </Block>
 
       <div className={styles.freeBar}>

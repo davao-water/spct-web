@@ -1,4 +1,5 @@
 import type { AttendeeStatus, IPersonName } from "./spct.common.model";
+import type { IOrderSummary } from "./spct.merch.response";
 
 export interface IEventHomeResponse {
   slug: string;
@@ -53,6 +54,8 @@ export interface IMyRegistrationResponse {
   attendees: IMyAttendee[];
   classmateLimit: number;
   classmatesLeft: number;
+  /** Every merchandise order for someone in the group (a cancelled attendee's stay on file). */
+  orders: IOrderSummary[];
 }
 
 export interface IPassResponse {

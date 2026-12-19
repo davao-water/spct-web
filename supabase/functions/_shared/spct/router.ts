@@ -10,6 +10,12 @@ import {
   attendeeDetails, dashboard, devLogin, devMail, listAttendees, listDuplicates, listStations, login, reissuePass,
   resolveDuplicates, staffProfile,
 } from "./handlers/staff.ts";
+import { collectionsSummary, listCollections, recordCashCount } from "./handlers/collections.ts";
+import {
+  cancelOrder, createOrder, findBuyers, getOrder, handover, listOrders, lookupPass, markReady, placeOrder, recordPayment, reversePayment,
+  undoRelease,
+} from "./handlers/orders.ts";
+import { adjustStock, catalog, createProduct, listInventory, listProducts, updateProduct } from "./handlers/stock.ts";
 import type { ApiRequest, Handler, HandlerResult } from "./handlers/types.ts";
 
 interface Route {
@@ -28,7 +34,8 @@ function route(method: string, path: string, handler: Handler): Route {
   return { method, pattern: new RegExp(`^${source}$`), keys, handler };
 }
 
-// The milestone A operations from openapi.yaml. Each handler checks its own access.
+// The milestone A and B operations from openapi.yaml, plus the few marked extensions. Each handler checks its own access.
+// The first route matching both path and method wins, so a fixed path sits before a {id} one.
 const ROUTES: Route[] = [
   route("GET", "/events/{event}/public", eventHome),
   route("GET", "/events/{event}/public/batches", batchTotals),
@@ -54,6 +61,28 @@ const ROUTES: Route[] = [
   route("GET", "/events/{event}/attendance", listAttendance),
   route("POST", "/events/{event}/attendance/{id}/void", undoCheckIn),
   route("GET", "/events/{event}/stations", listStations),
+  // Milestone B: merchandise, collections and pickup.
+  route("GET", "/events/{event}/public/products", catalog),
+  route("POST", "/events/{event}/mine/orders", placeOrder),
+  route("GET", "/events/{event}/orders", listOrders),
+  route("POST", "/events/{event}/orders", createOrder),
+  route("GET", "/events/{event}/orders/buyers", findBuyers), // extension: desk search without registration access
+  route("POST", "/events/{event}/orders/lookup", lookupPass), // extension: scanned pass at the merchandise desk
+  route("GET", "/events/{event}/orders/{id}", getOrder),
+  route("POST", "/events/{event}/orders/{id}/cancel", cancelOrder),
+  route("POST", "/events/{event}/orders/{id}/payments", recordPayment),
+  route("POST", "/events/{event}/payments/{id}/reverse", reversePayment),
+  route("POST", "/events/{event}/orders/{id}/ready", markReady),
+  route("POST", "/events/{event}/orders/{id}/releases", handover),
+  route("POST", "/events/{event}/releases/{id}/undo", undoRelease),
+  route("GET", "/events/{event}/collections", listCollections),
+  route("GET", "/events/{event}/collections/summary", collectionsSummary), // extension: daily reconciliation worksheet
+  route("POST", "/events/{event}/cash-counts", recordCashCount),
+  route("GET", "/events/{event}/stock", listInventory),
+  route("POST", "/events/{event}/stock/{id}/adjust", adjustStock),
+  route("GET", "/events/{event}/products", listProducts), // extension: hidden products and exact stock for staff
+  route("POST", "/events/{event}/products", createProduct),
+  route("PATCH", "/events/{event}/products/{id}", updateProduct),
   // Local development only; both refuse unless the server runs with SPCT_DEV_TOOLS.
   route("POST", "/events/{event}/dev/login", devLogin),
   route("GET", "/events/{event}/dev/mail", devMail),

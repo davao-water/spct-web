@@ -7,6 +7,10 @@ import { useSite } from "../hook/data/public/public.hook";
 import { useEventHome } from "../hook/data/spct/spct.hook";
 import { homePath, myRegistrationPath } from "../routes/common/main.route";
 import { useRegistrationDraftStore } from "../store/data/public/registration.draft.store";
+import { draftMerch, draftPeople } from "../hook/public/register.hook";
+import { formatCentavos } from "../utils/format.utils";
+import { choicesTotal } from "../utils/merch.utils";
+import * as merchStyles from "../styles/public/merch.css";
 import * as pub from "../styles/public/public.css";
 import * as styles from "../styles/public/register.css";
 
@@ -44,7 +48,7 @@ const NotOpen = () => (
 /**
  * The registration wizard's frame. Web: the hero carries the step and title,
  * the form sits in a card beside a sticky progress panel. Phones: a step strip
- * with a 4-part progress bar, the title as a ribbon, the form full width.
+ * with a progress bar of one part per step, the title as a ribbon, the form full width.
  * Steps can't be skipped: opening a later one goes to the first unfinished,
  * and the passes step needs a submitted registration.
  */
@@ -55,12 +59,13 @@ const RegisterLayout = () => {
     .find(Boolean);
   const completed = useRegistrationDraftStore((state) => state.completed);
   const done = useRegistrationDraftStore((state) => state.done);
+  const draft = useRegistrationDraftStore((state) => state.draft);
   const event = useEventHome();
   const site = useSite();
 
   if (!step) return <Outlet />;
   const isPasses = step.n === PASSES_STEP;
-  if (isPasses && !done) return <Navigate to={stepPath(Math.min(completed + 1, 3))} replace />;
+  if (isPasses && !done) return <Navigate to={stepPath(Math.min(completed + 1, PASSES_STEP - 1))} replace />;
   if (!isPasses && step.n > completed + 1) return <Navigate to={stepPath(completed + 1)} replace />;
   // A registration already made still shows its passes after the window closes.
   if (!isPasses && event.data && !event.data.open.registration) return <NotOpen />;
@@ -100,7 +105,7 @@ const RegisterLayout = () => {
         </div>
       </div>
       <div className={styles.phoneTitle}>
-        <h1 className={pub.ribbon.section}>{step.title}</h1>
+        <h1 className={pub.ribbon.section}>{step.phoneTitle ?? step.title}</h1>
         <p className={styles.phoneHelper}>{step.helper}</p>
       </div>
 
@@ -126,6 +131,29 @@ const RegisterLayout = () => {
               })}
             </ol>
             <hr className={styles.sideRule} />
+            {!isPasses && step.n > 1 && (
+              <>
+                <section className={merchStyles.groupSummary} aria-labelledby="group-summary">
+                  <h2 id="group-summary" className={styles.sideTitle} style={{ margin: 0 }}>
+                    YOUR GROUP
+                  </h2>
+                  <div className={merchStyles.groupRow}>
+                    <span>Attendees</span>
+                    <strong>{draftPeople(draft).length}</strong>
+                  </div>
+                  <div className={merchStyles.groupRow}>
+                    <span>Admission</span>
+                    <strong>Free</strong>
+                  </div>
+                  <div className={merchStyles.groupRow}>
+                    <span>Merchandise</span>
+                    <strong>{formatCentavos(choicesTotal(draftMerch(draft)))}</strong>
+                  </div>
+                  <span className={styles.hint}>Merchandise is optional and paid separately to the committee.</span>
+                </section>
+                <hr className={styles.sideRule} />
+              </>
+            )}
             <div className={styles.sideHelp}>
               <strong>Admission is free.</strong>
               <span>Every person attending gets their own QR pass.</span>

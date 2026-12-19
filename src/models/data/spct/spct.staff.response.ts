@@ -1,3 +1,4 @@
+import type { IMerchDashboard } from "./spct.merch.response";
 import type { AttendeeStatus, IPersonName, RegistrationSource } from "./spct.common.model";
 
 export type SpctPermission =
@@ -113,6 +114,8 @@ export interface IDashboardResponse {
   present: number;
   duplicates: number;
   bySource: Partial<Record<RegistrationSource, number>>;
+  /** Only for staff with the "orders" permission. */
+  merch?: IMerchDashboard;
 }
 
 export interface ICapturedMail {

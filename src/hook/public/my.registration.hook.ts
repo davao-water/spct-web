@@ -9,6 +9,7 @@ import { cleanName, eventDateLabel } from "../../utils/registration.utils";
 import { isSpctError, spctErrorMessage } from "../../utils/spct.error.utils";
 import { useEventHome, useMineMutation, useMyPass, useMyRegistration, usePublicLogout } from "../data/spct/spct.hook";
 import { useAccessCodeHook, useResendCooldown } from "./access.code.hook";
+import { useMyMerchandiseHook } from "./my.merchandise.hook";
 import { activeWithPass, usePassesHook } from "./passes.hook";
 import { useRehearsalMailHook } from "./rehearsal.mail.hook";
 import { useWriteKey } from "./write.key.hook";
@@ -104,6 +105,8 @@ export const useMyRegistrationHook = () => {
   // A failed refetch keeps the last data; once the session has ended, it is not ours to show.
   const registration = signedOut ? undefined : mine.data;
 
+  const merch = useMyMerchandiseHook(registration);
+
   // ─ Show one pass ─
   const [shownId, setShownId] = useState<string>();
   const shown = useMyPass(shownId);
@@ -186,6 +189,7 @@ export const useMyRegistrationHook = () => {
     retry: () => void mine.refetch(),
     signIn,
     registration,
+    merch,
     attending: active.length,
     attendees: (registration?.attendees ?? []).filter((a) => a.status !== "merged").map((a) => ({
       ...a,

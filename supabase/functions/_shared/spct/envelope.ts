@@ -11,6 +11,8 @@ export interface EnvelopeContext {
   staffToken?: string;
   bearer?: string;
   idempotencyKey?: string;
+  /** The If-Match header: the version the caller last saw. */
+  ifMatch?: string;
 }
 
 export interface Envelope {

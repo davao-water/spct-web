@@ -1,11 +1,46 @@
 import { createJSONStorage, persist } from "zustand/middleware";
 import type { IPersonName } from "../../../models/data/spct/spct.common.model";
 import type { IRegistrationResponse } from "../../../models/data/spct/spct.public.response";
+import type { IMerchChoice } from "../../../utils/merch.utils";
 import { create } from "../../common/reset.store";
 
 export interface IDraftClassmate extends IPersonName {
   /** Stable list key; never sent. */
   key: string;
+}
+
+/** A merchandise line for one person who will attend. */
+export interface IDraftMerchLine extends IMerchChoice {
+  key: string;
+  /** "contact", or the classmate's key. */
+  owner: string;
+  /** The shop bag line it was copied from: it leaves the bag once reserved. */
+  fromBag?: string;
+}
+
+/** What became of one person's order after the passes step tried to reserve it. */
+export type IOrderOutcome =
+  | { state: "placed"; number: string; total: number; payment: string }
+  | { state: "failed"; message: string; /** No answer at all: the same write may be retried. */ unknown: boolean }
+  | { state: "waiting" }
+  | { state: "unmatched" };
+
+/**
+ * One person's merchandise, kept past submission: registration carries no merchandise, so the
+ * passes step reserves it once the emailed code signs this browser in.
+ */
+export interface IPlannedOrder {
+  owner: string;
+  name: string;
+  /** First, last and suffix, as the API names the attendee: how this person is found in its list. */
+  apiName: string;
+  /** No other classmate has the same name, so a match on the name is certain. */
+  unique: boolean;
+  organizer: boolean;
+  lines: IDraftMerchLine[];
+  /** One Idempotency-Key for this person's order, kept so a retry after a lost answer isn't a second order. */
+  key: string;
+  outcome?: IOrderOutcome;
 }
 
 /** The registration form as it is filled in, step by step. */
@@ -24,7 +59,9 @@ export interface IRegistrationDraft {
   attending?: boolean;
   // 2 · Classmates
   classmates: IDraftClassmate[];
-  // 3 · Review
+  // 3 · Merchandise (optional)
+  merch: IDraftMerchLine[];
+  // 4 · Review
   authorized: boolean;
   updates: boolean;
 }
@@ -38,6 +75,7 @@ export const EMPTY_DRAFT: IRegistrationDraft = {
   email: "",
   phone: "",
   classmates: [],
+  merch: [],
   authorized: false,
   updates: false,
 };
@@ -62,6 +100,8 @@ type States = {
    */
   pendingWrite?: { key: string; body: string };
   done?: IRegistrationDone;
+  /** Merchandise to reserve after the code is entered. */
+  orders: IPlannedOrder[];
 };
 
 type Actions = {
@@ -75,11 +115,12 @@ type Actions = {
    * until the passes step calls `closeSteps`, so the review step isn't bounced back to step 1
    * in the moment before the navigation lands.
    */
-  finish: (done: IRegistrationDone) => void;
+  finish: (done: IRegistrationDone, orders?: IPlannedOrder[]) => void;
   /** The passes are showing: the form steps start over from step 1. */
   closeSteps: () => void;
   /** A fresh code was requested for the same registration. */
   setChallenge: (challengeId: string, sentAt: number) => void;
+  setOutcome: (owner: string, outcome: IOrderOutcome | undefined) => void;
   reset: () => void;
 };
 
@@ -93,6 +134,7 @@ export const useRegistrationDraftStore = create<States & Actions>()(
       draft: EMPTY_DRAFT,
       completed: 0,
       fieldErrors: {},
+      orders: [],
       saveStep: (step, values) =>
         set((state) => ({
           draft: { ...state.draft, ...values },
@@ -101,11 +143,21 @@ export const useRegistrationDraftStore = create<States & Actions>()(
       update: (values) => set((state) => ({ draft: { ...state.draft, ...values } })),
       setFieldErrors: (fieldErrors) => set(() => ({ fieldErrors })),
       setPendingWrite: (pendingWrite) => set(() => ({ pendingWrite })),
-      finish: (done) => set(() => ({ draft: EMPTY_DRAFT, fieldErrors: {}, pendingWrite: undefined, done })),
+      finish: (done, orders = []) => set(() => ({ draft: EMPTY_DRAFT, fieldErrors: {}, pendingWrite: undefined, done, orders })),
       closeSteps: () => set((state) => (state.completed ? { completed: 0 } : {})),
       setChallenge: (challengeId, sentAt) => set((state) => (state.done ? { done: { ...state.done, challengeId, sentAt } } : {})),
-      reset: () => set(() => ({ draft: EMPTY_DRAFT, completed: 0, fieldErrors: {}, pendingWrite: undefined, done: undefined })),
+      setOutcome: (owner, outcome) =>
+        set((state) => ({ orders: state.orders.map((o) => (o.owner === owner ? { ...o, outcome } : o)) })),
+      reset: () => set(() => ({ draft: EMPTY_DRAFT, completed: 0, fieldErrors: {}, pendingWrite: undefined, done: undefined, orders: [] })),
     }),
-    { name: "sa-registration-v2", storage: createJSONStorage(() => sessionStorage) },
+    {
+      name: "sa-registration-v2",
+      storage: createJSONStorage(() => sessionStorage),
+      // A draft saved before a field existed (merchandise came later) still gets that field's empty value.
+      merge: (saved, current) => {
+        const stored = (saved ?? {}) as Partial<States>;
+        return { ...current, ...stored, draft: { ...EMPTY_DRAFT, ...stored.draft } };
+      },
+    },
   ),
 );

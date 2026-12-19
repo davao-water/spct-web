@@ -6,12 +6,13 @@ import { conflict, notFound, unauthenticated } from "../errors.ts";
 import { classmateLimit, loadEvent, requireOpen } from "../event.ts";
 import { once } from "../idempotency.ts";
 import { addAttendee, currentPassToken, decryptField, displayName } from "../people.ts";
+import { orderSummaries } from "../merch.ts";
 import { findSession } from "../sessions.ts";
 import { Fields, isUuid, personName, reason } from "../validate.ts";
 import { result, type Handler } from "./types.ts";
 
 /** The signed-in organizer's group. Every /mine route goes through this: nobody reads another group. */
-async function requireGroup(scope: Scope, ctx: Ctx) {
+export async function requireGroup(scope: Scope, ctx: Ctx) {
   const session = await findSession(scope, ctx, "organizer", ctx.organizerToken);
   if (!session?.group_id) throw unauthenticated("Your sign-in has ended. Ask for a new code.");
   return { groupId: session.group_id, sessionId: session.id };
@@ -69,6 +70,10 @@ export const getMyRegistration: Handler = async (scope, ctx) => {
      order by a.is_organizer desc, a.created_at, a.id`,
     [groupId],
   );
+  const orderIds = (await scope.tx.query<{ id: string }>(
+    "select o.id from spct_private.orders o join spct_private.attendees a on a.id = o.attendee_id where a.group_id = $1",
+    [groupId],
+  )).map((o) => o.id);
   const limit = classmateLimit(event);
   const classmates = attendees.filter((a) => !a.is_organizer && (a.status === "active" || a.status === "review")).length;
   return {
@@ -95,6 +100,7 @@ export const getMyRegistration: Handler = async (scope, ctx) => {
         })),
         classmateLimit: limit,
         classmatesLeft: Math.max(0, limit - classmates),
+        orders: await orderSummaries(scope, orderIds),
       },
       { id: group.id },
     ),

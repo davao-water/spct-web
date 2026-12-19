@@ -9,6 +9,7 @@ import {
   faqsPath,
   homecomingPath,
   homePath,
+  merchandisePath,
   myRegistrationPath,
   programPath,
   registerPath,
@@ -24,6 +25,7 @@ export const MAIN_NAV = [
   { label: "Batches", to: batchesPath },
   { label: "Announcements", to: announcementsPath },
   { label: "Sponsors", to: sponsorsPath },
+  { label: "Merch", to: merchandisePath },
   { label: "FAQs", to: faqsPath },
 ];
 
