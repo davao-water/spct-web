@@ -56,7 +56,7 @@ const Announcements = () => {
                 <span className={classNames(styles.goldRule, styles.featuredRule)} aria-hidden />
                 <span className={styles.featuredBody}>
                   <CategoryTag category={view.featured.category} className={styles.featuredTag} />
-                  <span className={styles.featuredDate}>{view.featured.dateLabel} · Latest</span>
+                  <span className={styles.featuredDate}>{view.featured.dateLabel} · {view.featured.pinned ? "Pinned" : "Latest"}</span>
                   <span className={styles.featuredTitle}>{view.featured.title}</span>
                   {view.featured.summary && <span className={styles.featuredSummary}>{view.featured.summary}</span>}
                   <span className={classNames(styles.readMore, styles.featuredReadMore)} aria-hidden>

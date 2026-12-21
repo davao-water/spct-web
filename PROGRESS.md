@@ -19,6 +19,11 @@ Prizes, draws on the server under an event-wide draw lock, stored eligibility po
 
 Checks on 2026-12-19: `npx eslint .` clean; `npx vitest run` 26 files, 195 tests pass; `npm run build` passes (only the bundle-size warning).
 
+**Milestone D — CMS, email and reporting: built and rehearsed locally; cloud run pending.**
+Website content with revisions, scheduling, expiry, archive and previews; message templates, campaigns with a reviewed and approved audience, personalized copies sent by an outbox worker, cancellation, provider callbacks and the delivery log; the 30 reports with screen totals, CSV exports rendered by the worker, and the activity log. The public Home, Announcements, Program, Sponsors, FAQs and a new Contact page now read the published content. 11 acceptance tests in `server/tests/milestone-d.test.ts` pass (79 API tests in all). Walked in a browser against a fresh local rehearsal: the public pages at desktop and phone widths, publishing an announcement from the editor (on the site at once), a refused `javascript:` link, a reviewed and approved email to one batch sent by the dev worker and shown in the delivery log, and a CSV export downloaded from Reports.
+
+Checks on 2026-12-21: `npx eslint .` clean; `npx vitest run` 32 files, 241 tests pass; `npm run build` passes (only the bundle-size warning).
+
 ## Screens (milestone A)
 
 Public (the approved "Maroon Fiesta" design kept):
@@ -54,6 +59,16 @@ Staff:
 
 Public:
 - **Venue display** (`/spct/alumni/display`, outside the site layout): enter the code from the monitor once; then the slides on a 16:9 canvas that fits any screen, refreshed every 10 seconds, rotating from the server's clock. Held: the holding screen only. Switched off: "The display is paused". A lost connection keeps the last slide with "Connection lost · Showing data from …"; a disconnected or expired pairing returns to the code entry.
+
+## Screens (milestone D)
+
+Staff:
+- **Website content** (`content`): one page, the section in `?section=` (Homepage, Announcements, Program, Sponsors, Merchandise, FAQs, Gallery, Committee, Contact, SEO & sharing); counts by state (a card lists that state across sections); entries in website order with what is live, scheduled or waiting; an editor with the section's fields, a Markdown toolbar and a live preview; publish now or at a Philippine time with an optional end; move up/down; archive with a reason; version history with preview, publish and "Restore as draft"; a preview of one revision at desktop or phone width (the homepage as its hero, sharing as a social card).
+- **Communications** (`communication`): tabs **Compose** (template, audience and batch or one person, QR pass for personal templates only, send on approval or at a set time, token chips; save draft, then review), **Messages** (status filter, details, edit or discard a draft, cancel a scheduled or sending message with a reason), **Delivery log** and **Templates** (edit the seven templates). The review dialog shows who gets a copy, who doesn't and why, and one personalized copy; approving names that review, and a changed audience reloads it. Lists refresh every 5 seconds while copies are still going out.
+- **Reports** (`reports`; the administration reports also need `logs`): the area and report in the address with every filter, so a report can be linked; area cards and bar charts; Manila day range, batch, search and status filters; a server-paged, sortable table with totals; Export CSV (waits for the worker, downloads, says how long the file lasts) and a print preview.
+
+Public:
+- **Home, Announcements and article, Program, Sponsors, FAQs** read `GET /public/content` (no longer the v1 mock). Announcement addresses are the title plus the first 8 characters of the id; Program marks "now" and "done" from the clock; the homepage entry supplies the hero lines, tag and button and hides the parts it lists. **Contact** is built from the contact and committee sections. The Homecoming page and the register side panel still read the v1 site data (they need a registration close date and contact email that `/public` doesn't have yet).
 
 ## Stack mapping (kit → this repository)
 
@@ -122,11 +137,27 @@ The kit allows keeping an existing stack "where practical" with the mapping docu
 - Stale-data warning: the monitor marks a paired screen stale after 60 s without a refresh, and clears it when the screen calls again. With the display switched off, no new codes are issued and paired screens get a closed screen.
 - Event day: station status changes need the station's version and stay as history; the eight checks are confirmed and reopened with who and when; every incident save carries a note, and the audit keeps the earlier values through to resolution; shift notes and station updates can't be edited; the downloaded shift summary is audited; only `operations` holders see event day.
 
+## Completed scenarios, milestone D (`server/tests/milestone-d.test.ts`)
+
+11 tests, all passing (2026-12-19). The worker is run by hand with the test clock, exactly as Supabase Cron would call it.
+- Announcement expiry: a scheduled announcement is hidden before its time, shown from its time and hidden after its end — on the public site at once, whether or not the worker has run; the worker then records it as live and later retired. Restoring makes a new draft revision; archiving needs a reason, takes it off the site and keeps every revision; the audit has each step.
+- Rich text is sanitized on the server into one canonical Markdown form: `javascript:`, `http:` and `//host` links are refused, control characters and stray `**` removed, lists renumbered. A preview shows one revision in place without publishing it. One homepage (never archived); stale and missing versions get 412/428; only `content` holders edit.
+- Reordering with an unchanged payload moves the entry without a new revision; pinned announcements stay first.
+- Campaign review: per-person reasons (duplicate review, shared email for a pass, no consent to news, suppressed address…), a personalized sample, and an approval tied to the reviewed audience's digest — someone registering in between gives 409 `audience_changed`. The worker sends one personalized copy per person with that person's current pass, which admits them at the gate.
+- An address changed after approval and before the scheduled time: that person is skipped ("Contact changed"), never sent to the old address.
+- Cancellation stops every queued copy (nothing is sent later); a sent message can't be cancelled (`already_sent`).
+- Retry after a worker crash: a lapsed lease is picked up once; a copy the provider accepted before the worker died is found by its custom id and recorded, not sent again; a provider that keeps failing is retried with growing delays and marked failed after five attempts.
+- Duplicate provider callbacks are recorded once (no addresses stored); a hard bounce marks the delivery and suppresses the address for later campaigns.
+- All 30 reports on a fixture either side of midnight in Manila (23:30 on 15 May and 00:30 on 16 May): day filters put each record on its Manila day; the payment register excludes the reversed payment; reversals count on their own day; daily net equals the standing ledger (payments not reversed); for every report the screen, the CSV export's rows and its total row agree.
+- Exports: a filtered export says which filters it used, who generated it and when (Manila time), and escapes spreadsheet formulas. Another person's export is not found; access removed before rendering → refused, before download → 403; after 15 minutes the file is gone (410) and the worker deletes it. Reports need `reports`, the administration reports also `logs`.
+- No names, emails, phones or references in `/public`, `/public/batches`, `/public/content` or `/public/products`.
+
 ## Not yet verified (commands not run)
 
 - **Concurrency on real Postgres.** PGlite has one connection, so the two-gate race, concurrent classmate additions, the last-shirt race, release-versus-reversal and the two simultaneous draws ran serialised. Reservations lock every SKU in ascending id order; payments, releases, reversals and cancellations lock the order row first. The code locks the attendee/group row and the partial unique indexes back it up, but the kit's two-connection barrier tests still need the cloud project. Draws and redraws take an event-wide transaction lock (`pg_advisory_xact_lock`), then lock the prize row.
 - **`tests/supabase.sql`, `tests/check.py`, `tests/contract.py`** from the kit: need psql/Python, not installed.
 - **Edge Function deploy and the Vercel function**: written, not deployed (no authorization yet). `spct-api/index.ts` is type-checked only through its shared modules; its `npm:` imports are Deno-only.
+- **The worker function** `supabase/functions/spct-worker/index.ts` (POST `/run` for Supabase Cron with `Authorization: Bearer $SPCT_WORKER_SECRET`; POST `/callbacks/mailjet` with Basic `spct:$SPCT_CALLBACK_SECRET`; both secrets at least 32 characters; `SPCT_WORKER_EVENTS` lists the event slugs): written, not deployed, not scheduled. Locally the dev server runs the same worker every 3 seconds. Mailjet itself is not connected: mail stays `capture`.
 - **Supabase pooler with the custom `spct_api` login**: expected to work (Supavisor accepts database roles), untested.
 
 ## Local start and reset
@@ -142,7 +173,7 @@ The rehearsal keeps its database in `.tmp/pglite` and its generated keys in `.tm
 ## Cloud development project (pending: needs the project)
 
 1. Create a new, separate Supabase project (not the v1 one). Authentication → turn off public sign-ups, turn on TOTP MFA.
-2. SQL Editor: run every file in `supabase/migrations/` in name order, each once (`20261216000100_spct.sql`, `20261217000100_mail_capture.sql`, `20261217000200_challenge_aliases.sql`, `20261219000100_display_pairings.sql`).
+2. SQL Editor: run every file in `supabase/migrations/` in name order, each once (`20261216000100_spct.sql`, `20261217000100_mail_capture.sql`, `20261217000200_challenge_aliases.sql`, `20261219000100_display_pairings.sql`, `20261220000100_cms_mail_reports.sql`).
 3. `node scripts/spct-keys.ts` → keep the output in `.env.development.local` (git-ignored). Put the password into `supabase/setup/runtime_login.sql` and run it once.
 4. `.env.development.local`: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (publishable), `SUPABASE_URL`, `SPCT_POOL_URL=postgresql://spct_api.<ref>:<password>@<pooler-host>:6543/postgres`, the three keys, `SPCT_MAIL_MODE=capture`, `SPCT_DEV_TOOLS=true`, and `SPCT_OWNER_URL` for the owner script only.
 5. `node --env-file=.env.development.local scripts/spct-admin.ts invite you@example.org "Your Name"`, then invite the same email under Authentication → Users. `… spct-admin.ts rehearsal on` opens the event for a rehearsal.
@@ -165,8 +196,11 @@ The rehearsal keeps its database in `.tmp/pglite` and its generated keys in `.tm
 - Milestone C screens: v29's "Open LED window" (a popup from the staff browser) is replaced by pairing a separate screen, because a popup would show the projector through the staff session; "Audience view" stays as a labelled preview. Metric cards on the monitor don't change slides (that would be a hidden write). Left out: v29's "Simulate check-in", the raffle CSV export (reports are milestone D) and Event day's Recovery tab and outage drill (offline work is deferred); two contingency-guide entries were reworded so they don't point at it. The raffle's "Start draw" on the stage asks for a confirm first. Eligibility filters live in the raffle desk's browser tab (reset on reload); each draw still stores the filters it used. With repeat wins on, the redraw dialog's replacement count can be one higher than the real pool (the server excludes the absent winner).
 - `POST /products` makes individual items only; bundles and their parts change by reviewed migration.
 - Staff session expiry is noticed on the next profile check (for example when the window regains focus), not on every 401.
-- Mail: only `capture` exists; `sandbox`/`live` refuse to send. No outbox worker yet (the access code is an immediate transactional message, sent after commit).
+- Mail: only `capture` exists; `sandbox`/`live` refuse to send. The access code stays an immediate transactional message, sent after commit; campaign copies go through the outbox worker.
+- Milestone D, content: bodies use the Markdown subset the public pages already read (paragraphs, `##` headings, lists, notes, bold, https/site/mailto links), stored in one canonical form; v29's text alignment is left out. No image uploads yet (signed uploads need the cloud project's Storage): sponsors, committee and gallery carry no images, and a gallery entry is a video link. No automatic drafts. No cache to invalidate (public reads go to the database through the API), so there is no cache-invalidation job. Expiry and schedules are decided from the clock on every read; the worker only brings the stored states into line.
+- Milestone D, mail: the address used is the person's own, else their group contact's; a pass is never attached when the address is shared. Each delivery's personalized copy is sealed when the campaign is approved, and the worker checks the person again just before sending (contact changed, pass reissued, no longer eligible). Our migration `cms_mail_reports` adds the receipt store for provider callbacks (`provider_events`), suppressions and exports, and the outbox jobs `mail.delivery` and `export.render`.
+- Milestone D, reports: CSV only (XLSX and PDF deferred; printing is the browser's print of the screen). The payment register lists payments that still stand; daily totals and cashiers count gross by payment day and reversals by reversal day, so net matches the ledger. Report responses are the contract's Page plus a `report` object (columns, totals, filters, tags) and the area's cards and charts. API additions beyond openapi.yaml, each marked in `router.ts`: `GET /public/content`, `GET /content/{id}`, `GET /content/{id}/preview`, `GET /campaigns/{id}`, `GET /exports/{id}/file`. Attendees now take the request's clock for their registration time (with the transaction's elapsed time added, so people added together keep their order), like every other record.
 
 ## Next
 
-On the cloud project, run the two-connection race tests for milestones A, B and C; then milestone D (CMS, email and reporting).
+On the cloud project, run the two-connection race tests for milestones A–D, deploy and schedule the worker, and connect Mailjet in sandbox mode once authorized.

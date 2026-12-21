@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ISpctError } from "../../../models/data/spct/spct.common.model";
+import type { IPublicContentResponse } from "../../../models/data/spct/spct.content.public.response";
 import type { ICatalogResponse } from "../../../models/data/spct/spct.merch.response";
 import type { IEventHomeResponse, IMyRegistrationResponse } from "../../../models/data/spct/spct.public.response";
 import { publicRoutes } from "../../../routes/public.routes";
@@ -21,6 +22,7 @@ vi.mock("../../../services/data/spct/spct.public.services", () => ({
   SpctPublicServices: {
     eventHome: vi.fn(),
     batchTotals: vi.fn(async () => []),
+    content: vi.fn(),
     register: vi.fn(),
     requestCode: vi.fn(),
     verifyCode: vi.fn(),
@@ -149,10 +151,54 @@ const CATALOG: ICatalogResponse = {
 };
 const COMPLETE_M = ["sku-p-cap", "sku-M", "sku-p-bottle", "sku-p-tote", "sku-p-umbrella"];
 
+const published = { position: 1, summary: "", publishedAt: "2026-12-01T00:00:00.000Z" };
+/** GET /public/content, as the rehearsal publishes it (trimmed). */
+const CONTENT: IPublicContentResponse = {
+  sections: {
+    homepage: [
+      {
+        ...published,
+        id: "h-1",
+        section: "homepage",
+        title: "74th Grand Alumni Homecoming",
+        body: "",
+        line1: "Managlahi man ang dalan,",
+        line2: "usa’g gigikanan.",
+        tag: "Balik. Magkita. Magsadya.",
+        cta: "Register now",
+        hidden: ["sponsors"],
+      },
+    ],
+    announcements: [
+      {
+        ...published,
+        id: "a1b2c3d4-0000-4000-8000-000000000001",
+        section: "announcements",
+        title: "Registration is free",
+        body: "Admission is sponsored by **DosMildos**.\n\n- Register yourself\n- Register your classmates",
+        summary: "Admission is sponsored by DosMildos. Register yourself Register your classmates",
+        group: "Registration",
+        pin: true,
+      },
+    ],
+    program: [{ ...published, id: "p-1", section: "program", title: "Registration and check-in", body: "", time: "15:00", place: "Gate" }],
+    sponsors: [{ ...published, id: "s-1", section: "sponsors", title: "Petrean Builders", body: "", group: "Major" }],
+    merchandise: [],
+    faqs: [],
+    gallery: [],
+    committee: [{ ...published, id: "m-1", section: "committee", title: "DosMildos", body: "Batch 2002", summary: "Batch 2002", group: "Host committee" }],
+    contact: [
+      { ...published, id: "c-1", section: "contact", title: "Alumni office", body: "Toril, Davao City", summary: "Toril, Davao City", email: "alumni@example.org" },
+    ],
+    sharing: [],
+  },
+};
+
 let root: Root | undefined;
 beforeEach(() => {
   vi.clearAllMocks();
   api.eventHome.mockResolvedValue(EVENT);
+  api.content.mockResolvedValue(CONTENT);
   api.mine.mockRejectedValue(UNAUTHENTICATED);
   merchApi.catalog.mockResolvedValue(CATALOG);
   useRegistrationDraftStore.getState().reset();
@@ -503,10 +549,33 @@ describe("My Registration", () => {
 });
 
 describe("Home", () => {
-  it("renders every section with the site's data", async () => {
+  it("renders every section from the event and the published content", async () => {
     render("/spct/alumni");
     await waitFor(() => text().includes("Registration and check-in"));
     expect(text()).toContain("DAYS");
     expect(text()).toContain("REGISTER NOW");
+    expect(text()).toContain("Magkita.");
+    expect(text()).toContain("Registration is free");
+    // Staff hid the sponsors strip.
+    expect(text()).not.toContain("Our sponsors");
+  }, 20_000);
+});
+
+describe("Announcements and Contact", () => {
+  it("reads an announcement by its address, body as Markdown", async () => {
+    render("/spct/alumni/announcements/registration-is-free-a1b2c3d4");
+    await waitFor(() => text().includes("Register your classmates"));
+    expect(Array.from(document.querySelectorAll("strong")).some((s) => s.textContent === "DosMildos")).toBe(true);
+  }, 20_000);
+
+  it("says an unknown announcement isn't published", async () => {
+    render("/spct/alumni/announcements/gone-ffffffff");
+    await waitFor(() => text().includes("This announcement isn’t published"));
+  }, 20_000);
+
+  it("lists the contact entries and the committee", async () => {
+    render("/spct/alumni/contact");
+    await waitFor(() => text().includes("Alumni office") && text().includes("Host committee"));
+    expect(document.querySelector('a[href="mailto:alumni@example.org"]')).not.toBeNull();
   }, 20_000);
 });

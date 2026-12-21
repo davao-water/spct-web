@@ -5,13 +5,10 @@ import { useAnnouncement } from "../data/public/announcement.hook";
 import { toCardView } from "./announcements.hook";
 import { useShare } from "./share.hook";
 
-const isNotFound = (error: unknown) =>
-  typeof error === "object" && error !== null && "status" in error && error.status === 404;
-
 /** One announcement: the hero's details, its body as blocks, and what to read next. */
 export const useArticlePage = () => {
   const { slug } = useParams();
-  const { data, isLoading, error } = useAnnouncement(slug);
+  const { data, isLoading, error, notFound } = useAnnouncement(slug);
   const shareTools = useShare();
 
   const view = useMemo(() => {
@@ -29,5 +26,5 @@ export const useArticlePage = () => {
   const share = () =>
     data ? shareTools.share({ title: data.title, text: data.summary || undefined, url: here() }) : copyLink();
 
-  return { view, isLoading, notFound: isNotFound(error), failed: !!error && !isNotFound(error), share, copyLink };
+  return { view, isLoading, notFound, failed: !!error, share, copyLink };
 };

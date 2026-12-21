@@ -17,6 +17,7 @@ import Merchandise from "../pages/public/merchandise/Merchandise";
 import MyRegistration from "../pages/public/my-registration/MyRegistration";
 import Announcements from "../pages/public/announcements/Announcements";
 import Article from "../pages/public/announcements/Article";
+import Contact from "../pages/public/contact/Contact";
 import PublicNotFound from "../pages/public/not-found/PublicNotFound";
 import VenueDisplay from "../pages/display/VenueDisplay";
 import { createPublicPlaceholder } from "../pages/public/PublicPlaceholder";
@@ -47,7 +48,7 @@ export const publicRoutes: IRoute[] = [
       { path: "sponsors", Component: Sponsors },
       { path: "faqs", Component: Faqs },
       { path: "merchandise", Component: Merchandise },
-      { path: "contact", Component: createPublicPlaceholder("Contact") },
+      { path: "contact", Component: Contact },
       { path: "privacy", Component: createPublicPlaceholder("Privacy Notice") },
       { path: "terms", Component: createPublicPlaceholder("Event Terms") },
       {

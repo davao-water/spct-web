@@ -13,7 +13,7 @@ type IProps = { view: IHomeView };
 /** The top-three batches podium (ranks 2-1-3) and the evening's program timeline. */
 const HomeBatchesProgram = ({ view }: IProps) => (
   <div className={classNames(container, styles.stack)}>
-    {view.podium.length > 0 && (
+    {view.show.podium && (
       <Reveal card>
         <section aria-label="Top batches" className={styles.batchesCard}>
           <BannerHeading overline="The batches" title="Top 3" />
@@ -43,36 +43,38 @@ const HomeBatchesProgram = ({ view }: IProps) => (
       </Reveal>
     )}
 
-    <Reveal card>
-      <section aria-label="Program" className={styles.programCard}>
-        <BannerHeading overline="The evening" title="Program" />
-        <ol className={styles.timeline}>
-          {view.program.map((item, i) => (
-            <li key={`${item.time}-${item.title}`} className={styles.timelineItem}>
-              <span className={styles.timelineTime}>{item.time}</span>
-              <span className={styles.timelineRail} aria-hidden>
-                <span
-                  className={classNames(
-                    styles.timelineLine,
-                    i === 0 && styles.timelineLineFirst,
-                    i === view.program.length - 1 && styles.timelineLineLast,
-                  )}
-                />
-                <span className={classNames(styles.timelineDot, i === 0 && styles.timelineDotFirst)} />
-              </span>
-              <span className={styles.timelineBody}>
-                <span className={styles.timelineTitle}>{item.title}</span>
-                <span className={styles.timelinePlace}>{item.place}</span>
-              </span>
-            </li>
-          ))}
-        </ol>
-        <div className={styles.linkRow}>
-          <OutlineLink to={programPath}>View full program</OutlineLink>
-          <OutlineLink to={batchesPath}>All batches</OutlineLink>
-        </div>
-      </section>
-    </Reveal>
+    {view.show.program && (
+      <Reveal card>
+        <section aria-label="Program" className={styles.programCard}>
+          <BannerHeading overline="The evening" title="Program" />
+          <ol className={styles.timeline}>
+            {view.program.map((item, i) => (
+              <li key={`${item.time}-${item.title}`} className={styles.timelineItem}>
+                <span className={styles.timelineTime}>{item.time}</span>
+                <span className={styles.timelineRail} aria-hidden>
+                  <span
+                    className={classNames(
+                      styles.timelineLine,
+                      i === 0 && styles.timelineLineFirst,
+                      i === view.program.length - 1 && styles.timelineLineLast,
+                    )}
+                  />
+                  <span className={classNames(styles.timelineDot, i === 0 && styles.timelineDotFirst)} />
+                </span>
+                <span className={styles.timelineBody}>
+                  <span className={styles.timelineTitle}>{item.title}</span>
+                  <span className={styles.timelinePlace}>{item.place}</span>
+                </span>
+              </li>
+            ))}
+          </ol>
+          <div className={styles.linkRow}>
+            <OutlineLink to={programPath}>View full program</OutlineLink>
+            <OutlineLink to={batchesPath}>All batches</OutlineLink>
+          </div>
+        </section>
+      </Reveal>
+    )}
   </div>
 );
 

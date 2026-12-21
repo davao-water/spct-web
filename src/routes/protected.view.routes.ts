@@ -1,5 +1,5 @@
 import { redirect } from "react-router";
-import { LuClipboardCheck, LuGift, LuLayoutDashboard, LuListOrdered, LuMonitorPlay, LuScanLine, LuShoppingBag, LuUsers } from "react-icons/lu";
+import { LuChartColumn, LuClipboardCheck, LuGift, LuLayoutDashboard, LuListOrdered, LuMail, LuMonitorPlay, LuNewspaper, LuScanLine, LuShoppingBag, LuUsers } from "react-icons/lu";
 import type { IRoute } from "../models/common/route.model";
 import StaffDashboard from "../pages/spct/dashboard/StaffDashboard";
 import Registrations from "../pages/spct/registrations/Registrations";
@@ -22,11 +22,20 @@ import EventDayOverview from "../pages/spct/eventday/EventDayOverview";
 import EventDayReadiness from "../pages/spct/eventday/EventDayReadiness";
 import EventDayIncidents from "../pages/spct/eventday/EventDayIncidents";
 import EventDayHandover from "../pages/spct/eventday/EventDayHandover";
+import WebsiteContent from "../pages/spct/content/WebsiteContent";
+import CommCompose from "../pages/spct/communications/CommCompose";
+import CommMessages from "../pages/spct/communications/CommMessages";
+import CommDeliveries from "../pages/spct/communications/CommDeliveries";
+import CommTemplates from "../pages/spct/communications/CommTemplates";
+import Reports from "../pages/spct/reports/Reports";
 import {
   adminBatchesPath,
   adminMerchPath,
   checkInStationPath,
   checkInPath,
+  commComposePath,
+  communicationsPath,
+  contentPath,
   dashboardPath,
   eventDayOverviewPath,
   eventDayPath,
@@ -36,6 +45,7 @@ import {
   rafflePath,
   registrationsAllPath,
   registrationsPath,
+  reportsPath,
 } from "./common/main.route";
 
 /** A section's bare URL opens its first tab. */
@@ -59,7 +69,8 @@ const openTab = (path: string): IRoute => ({
  * - `permissions` shows an entry only to staff holding one of them (see
  *   ProtectedLayout); the server checks every request anyway.
  *
- * Version 2, milestones A (registration to gate), B (merchandise) and C (raffle, monitor, event day).
+ * Version 2, milestones A (registration to gate), B (merchandise), C (raffle, monitor, event day) and
+ * D (website content, communications, reports).
  * The v1 pages (payments, v1 raffle, CMS, reports, settings) stay in the repository, unrouted.
  */
 export const protectedViewsRoutes: IRoute[] = [
@@ -162,5 +173,36 @@ export const protectedViewsRoutes: IRoute[] = [
       { key: "incidents", path: "incidents", label: "Incidents", Component: EventDayIncidents },
       { key: "handover", path: "handover", label: "Handover", Component: EventDayHandover },
     ],
+  },
+  {
+    key: "content",
+    path: contentPath,
+    label: "Website content",
+    icon: LuNewspaper,
+    permissions: ["content"],
+    Component: WebsiteContent,
+  },
+  {
+    key: "communications",
+    path: communicationsPath,
+    label: "Communications",
+    icon: LuMail,
+    permissions: ["communication"],
+    children: [
+      openTab(commComposePath),
+      { key: "compose", path: "compose", label: "Compose", Component: CommCompose },
+      { key: "messages", path: "messages", label: "Messages", Component: CommMessages },
+      { key: "deliveries", path: "deliveries", label: "Delivery log", Component: CommDeliveries },
+      { key: "templates", path: "templates", label: "Templates", Component: CommTemplates },
+    ],
+  },
+  {
+    key: "reports",
+    path: reportsPath,
+    label: "Reports",
+    icon: LuChartColumn,
+    // Every report needs `reports` on the server; the administration reports also need `logs`.
+    permissions: ["reports"],
+    Component: Reports,
   },
 ];

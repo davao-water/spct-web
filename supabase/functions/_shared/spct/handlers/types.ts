@@ -12,7 +12,7 @@ export interface ApiRequest {
 
 export interface HandlerResult extends Reply {
   /** Work for after the commit (sending mail): never inside the transaction. */
-  after?: Array<() => Promise<void>>;
+  after?: Array<() => Promise<unknown>>;
 }
 
 export type Handler = (scope: Scope, ctx: Ctx, req: ApiRequest) => Promise<HandlerResult>;

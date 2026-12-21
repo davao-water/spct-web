@@ -6,13 +6,16 @@ import { join } from "node:path";
 import postgres from "postgres";
 import { loadConfig } from "../../supabase/functions/_shared/spct/config.ts";
 import { randomBytes, toB64url } from "../../supabase/functions/_shared/spct/crypto.ts";
-import { CaptureMailer } from "../../supabase/functions/_shared/spct/mail.ts";
+import type { SpctConfig } from "../../supabase/functions/_shared/spct/config.ts";
+import type { Db } from "../../supabase/functions/_shared/spct/db.ts";
+import { CaptureMailer, type Mailer } from "../../supabase/functions/_shared/spct/mail.ts";
+import { runWorker } from "../../supabase/functions/_shared/spct/worker.ts";
 import { supabaseTokenVerifier } from "../auth.ts";
 import { PostgresDb } from "../db/adapters.ts";
 import { openPglite } from "../db/pglite.ts";
 import { inProcessForward, remoteForward } from "../gateway/forward.ts";
 import { handleGateway, type GatewayOptions } from "../gateway/gateway.ts";
-import { addRehearsalStaff, openForRehearsal, prizesForRehearsal, stockForRehearsal } from "../rehearsal.ts";
+import { addRehearsalStaff, contentForRehearsal, EVENT_SLUG, openForRehearsal, prizesForRehearsal, stockForRehearsal } from "../rehearsal.ts";
 import { seedSynthetic } from "../synthetic.ts";
 
 type Env = Record<string, string | undefined>;
@@ -32,6 +35,29 @@ function rehearsalKeys(): Env {
   return keys;
 }
 
+/**
+ * The background worker, as Supabase Cron runs it in production: every few seconds, one pass per
+ * event (scheduled content, report files, mail through the capture mailer). One loop per process,
+ * however often Vite reloads this module.
+ */
+function startWorker(deps: { db: Db; cfg: SpctConfig; mailer: Mailer }, env: Env) {
+  const holder = globalThis as unknown as { __spctWorker?: ReturnType<typeof setInterval> };
+  if (holder.__spctWorker) return;
+  const slugs = (env.SPCT_WORKER_EVENTS ?? EVENT_SLUG).split(",").map((s) => s.trim()).filter(Boolean);
+  let busy = false;
+  holder.__spctWorker = setInterval(async () => {
+    if (busy) return;
+    busy = true;
+    try {
+      for (const slug of slugs) await runWorker({ ...deps, now: () => new Date() }, slug);
+    } catch (e) {
+      console.error("spct worker", e instanceof Error ? e.message : e);
+    } finally {
+      busy = false;
+    }
+  }, 3000);
+}
+
 async function build(env: Env): Promise<GatewayOptions> {
   const appOrigin = env.APP_ORIGIN ?? "http://localhost:5173";
   if (env.SPCT_EDGE_BASE_URL) {
@@ -45,7 +71,9 @@ async function build(env: Env): Promise<GatewayOptions> {
     const db = new PostgresDb(postgres(env.SPCT_POOL_URL, { prepare: false, max: 3 }));
     const supabaseUrl = env.SUPABASE_URL ?? env.VITE_SUPABASE_URL ?? "";
     const verifyStaffToken = supabaseUrl ? supabaseTokenVerifier(supabaseUrl) : () => Promise.reject(new Error("SUPABASE_URL is not set."));
-    return { secret: cfg.gatewaySecret, appOrigin, secureCookies: false, forward: inProcessForward({ db, cfg, mailer: new CaptureMailer(db), verifyStaffToken }) };
+    const mailer = new CaptureMailer(db);
+    startWorker({ db, cfg, mailer }, env);
+    return { secret: cfg.gatewaySecret, appOrigin, secureCookies: false, forward: inProcessForward({ db, cfg, mailer, verifyStaffToken }) };
   }
   // Nothing configured: a rehearsal on PGlite, kept in .tmp/pglite between runs.
   const merged: Env = { SPCT_DEV_TOOLS: "true", SPCT_REQUIRE_MFA: "false", ...rehearsalKeys(), ...env };
@@ -54,7 +82,15 @@ async function build(env: Env): Promise<GatewayOptions> {
   // two servers must never open the same PGlite folder.
   const dataDir = env.SPCT_PGLITE_DIR ? join(process.cwd(), env.SPCT_PGLITE_DIR) : join(TMP, "pglite");
   const fresh = !existsSync(dataDir);
-  const { pg, db } = await openPglite(dataDir);
+  const { pg, db } = await openPglite(dataDir).catch((e: unknown) => {
+    // PGlite's own message names no folder and no way out, so say both.
+    throw new Error(
+      `The rehearsal database in ${dataDir} can't be opened. Either another dev server is using it, or a dev server ` +
+        "was killed instead of stopped with Ctrl+C and left it unreadable. Stop every dev server, move that folder " +
+        "aside (or delete it to start over), and start again; or give this server its own folder with SPCT_PGLITE_DIR.",
+      { cause: e },
+    );
+  });
   // All idempotent, so an older rehearsal database gains sales, stock and prizes too.
   await openForRehearsal(pg);
   await stockForRehearsal(pg);
@@ -63,12 +99,15 @@ async function build(env: Env): Promise<GatewayOptions> {
     await addRehearsalStaff(pg, cfg.lookupKey, { email: "rehearsal.admin@example.org", name: "Rehearsal Admin", role: "super_administrator" });
     await seedSynthetic(db, cfg, 60);
   }
+  await contentForRehearsal(pg);
+  const mailer = new CaptureMailer(db);
+  startWorker({ db, cfg, mailer }, env);
   return {
     secret: cfg.gatewaySecret,
     appOrigin,
     secureCookies: false,
     rehearsal: true,
-    forward: inProcessForward({ db, cfg, mailer: new CaptureMailer(db), verifyStaffToken: () => Promise.reject(new Error("No Supabase Auth in rehearsal.")) }),
+    forward: inProcessForward({ db, cfg, mailer, verifyStaffToken: () => Promise.reject(new Error("No Supabase Auth in rehearsal.")) }),
   };
 }
 

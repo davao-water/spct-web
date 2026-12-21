@@ -21,6 +21,12 @@ import { createRecord, getOperation, listOperations, operationsSummary, updateRe
 import {
   createPrize, getDraw, listAwards, listDraws, listPrizes, raffleSummary, redraw, releasePrize, runDraw, updatePrize,
 } from "./handlers/raffle.ts";
+import { addDraft, archive, getContent, listContent, previewContent, publicSite, publish, reviseDraft } from "./handlers/content.ts";
+import {
+  cancelCampaign, draftCampaign, editCampaign, editTemplate, getCampaign, listCampaigns, listDeliveries, listTemplates, previewRecipients,
+  queueCampaign,
+} from "./handlers/communications.ts";
+import { downloadExport, exportStatus, listAudit, report, requestExport } from "./handlers/reports.ts";
 import type { ApiRequest, Handler, HandlerResult } from "./handlers/types.ts";
 
 interface Route {
@@ -39,7 +45,7 @@ function route(method: string, path: string, handler: Handler): Route {
   return { method, pattern: new RegExp(`^${source}$`), keys, handler };
 }
 
-// The milestone A, B and C operations from openapi.yaml, plus the few marked extensions. Each handler checks its own access.
+// The milestone A to D operations from openapi.yaml, plus the few marked extensions. Each handler checks its own access.
 // The first route matching both path and method wins, so a fixed path sits before a {id} one.
 const ROUTES: Route[] = [
   route("GET", "/events/{event}/public", eventHome),
@@ -110,6 +116,30 @@ const ROUTES: Route[] = [
   route("GET", "/events/{event}/operations/summary", operationsSummary), // extension: overview and shift summary
   route("GET", "/events/{event}/operations/{id}", getOperation), // extension: a record with its history
   route("PATCH", "/events/{event}/operations/{id}", updateRecord),
+  // Milestone D: website content, communications, reports and the activity log.
+  route("GET", "/events/{event}/public/content", publicSite), // extension: the published website content
+  route("GET", "/events/{event}/content", listContent),
+  route("POST", "/events/{event}/content", addDraft),
+  route("GET", "/events/{event}/content/{id}", getContent), // extension: an entry with every revision
+  route("PATCH", "/events/{event}/content/{id}", reviseDraft),
+  route("GET", "/events/{event}/content/{id}/preview", previewContent), // extension: the site with one revision in place
+  route("POST", "/events/{event}/content/{id}/publish", publish),
+  route("POST", "/events/{event}/content/{id}/archive", archive),
+  route("GET", "/events/{event}/templates", listTemplates),
+  route("PATCH", "/events/{event}/templates/{id}", editTemplate),
+  route("GET", "/events/{event}/campaigns", listCampaigns),
+  route("POST", "/events/{event}/campaigns", draftCampaign),
+  route("GET", "/events/{event}/campaigns/{id}", getCampaign), // extension: one message
+  route("PATCH", "/events/{event}/campaigns/{id}", editCampaign),
+  route("GET", "/events/{event}/campaigns/{id}/preview", previewRecipients),
+  route("POST", "/events/{event}/campaigns/{id}/approve", queueCampaign),
+  route("POST", "/events/{event}/campaigns/{id}/cancel", cancelCampaign),
+  route("GET", "/events/{event}/deliveries", listDeliveries),
+  route("GET", "/events/{event}/reports/{report}", report),
+  route("POST", "/events/{event}/exports/{report}", requestExport),
+  route("GET", "/events/{event}/exports/{id}", exportStatus),
+  route("GET", "/events/{event}/exports/{id}/file", downloadExport), // extension: the file, permission checked again
+  route("GET", "/events/{event}/audit", listAudit),
   // Local development only; both refuse unless the server runs with SPCT_DEV_TOOLS.
   route("POST", "/events/{event}/dev/login", devLogin),
   route("GET", "/events/{event}/dev/mail", devMail),

@@ -3,12 +3,15 @@ import type { ICodeRequest, IReasonRequest, IRegistrationRequest, IVerifyRequest
 import type {
   IBatchTotal, IEventHomeResponse, IMyRegistrationResponse, IPassResponse, IRegistrationResponse,
 } from "../../../models/data/spct/spct.public.response";
+import type { IPublicContentResponse } from "../../../models/data/spct/spct.content.public.response";
 import { spctApi, withKey } from "../../../utils/spct.http.utils";
 
 /** The public site and My Registration, through the gateway. Writes take the caller's Idempotency-Key. */
 export const SpctPublicServices = {
   eventHome: () => spctApi.get<ISpctResult<IEventHomeResponse>>("/public").then((r) => r.data.data),
   batchTotals: () => spctApi.get<ISpctPage<IBatchTotal>>("/public/batches").then((r) => r.data.items),
+  /** The published website content (announcements, program, sponsors, FAQs…), by section. */
+  content: () => spctApi.get<ISpctResult<IPublicContentResponse>>("/public/content").then((r) => r.data.data),
   register: (body: IRegistrationRequest, key: string) =>
     spctApi.post<ISpctResult<IRegistrationResponse>>("/registrations", body, withKey(key)).then((r) => r.data),
   requestCode: (body: ICodeRequest, key: string) =>

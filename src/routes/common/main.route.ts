@@ -59,6 +59,13 @@ export const eventDayIncidentsPath = `${eventDayPath}/incidents`;
 export const eventDayHandoverPath = `${eventDayPath}/handover`;
 /** The venue screen: full screen, outside the public layout, paired by code. */
 export const displayPath = `${appPath}/display`;
+// Milestone D. reportsPath (above) is shared with v1.
+export const contentPath = `${adminPath}/content`;
+export const communicationsPath = `${adminPath}/communications`;
+export const commComposePath = `${communicationsPath}/compose`;
+export const commMessagesPath = `${communicationsPath}/messages`;
+export const commDeliveriesPath = `${communicationsPath}/deliveries`;
+export const commTemplatesPath = `${communicationsPath}/templates`;
 
 export const registrantDetailPath = (registrantId: string) =>
   `${registrantsPath}/${registrantId}`;

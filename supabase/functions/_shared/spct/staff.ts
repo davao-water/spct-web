@@ -50,6 +50,20 @@ export async function requireStaff(scope: Scope, ctx: Ctx): Promise<StaffContext
   };
 }
 
+/**
+ * A staff member's current permissions in this event, without a session: for background work done
+ * on someone's behalf (a report export). Undefined once the account is not active.
+ */
+export async function permissionsOf(scope: Scope, staffId: string): Promise<{ name: string; permissions: Set<Permission> } | undefined> {
+  const staff = await one<{ display_name: string; status: string }>(scope.tx, "select display_name, status from spct_private.staff where id = $1", [staffId]);
+  if (!staff || staff.status !== "active") return undefined;
+  const rows = await scope.tx.query<{ permission: string }>(
+    `select rp.permission from spct_private.assignments a join spct_private.role_permissions rp on rp.role_code = a.role_code where a.staff_id = $1`,
+    [staffId],
+  );
+  return { name: staff.display_name, permissions: new Set(rows.map((r) => r.permission as Permission)) };
+}
+
 export const can = (staff: StaffContext, ...any: Permission[]) => any.some((p) => staff.permissions.has(p));
 
 export function requirePermission(staff: StaffContext, ...any: Permission[]) {

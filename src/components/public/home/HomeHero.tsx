@@ -143,7 +143,7 @@ const HomeHero = ({ view }: IProps) => (
 
       <div className={styles.heroActions}>
         <GoldLink to={registerPath} className={styles.heroCta}>
-          REGISTER NOW
+          {view.cta}
         </GoldLink>
         <Link to={programPath} className={classNames(styles.pill, styles.heroGhost)}>
           View program

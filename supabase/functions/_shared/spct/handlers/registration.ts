@@ -101,7 +101,7 @@ export const registerGroup: Handler = async (scope, ctx, req) => {
   const event = await loadEvent(scope);
   requireOpen(event, "online", ctx.now());
   const input = parseRegistration(req.body, event, true);
-  const after: Array<() => Promise<void>> = [];
+  const after: Array<() => Promise<unknown>> = [];
   const stored = await once(scope, ctx, { method: "POST", path: req.path, actor: `guest:${ctx.guestId}` }, req.body, async () => {
     const { group, added } = await registerPeople(scope, ctx, input, "online", null);
     const challenge = await startChallenge(scope, ctx, event, group.id, input.contact.email!);

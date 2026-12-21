@@ -17,9 +17,11 @@ export interface IAnnouncementCardView {
   summary: string;
   dateLabel: string;
   coverUrl?: string;
+  /** Staff pinned it: it stays first whatever its date. */
+  pinned: boolean;
 }
 
-export const toCardView = (item: IAnnouncementSummaryResponse): IAnnouncementCardView => ({
+export const toCardView = (item: IAnnouncementSummaryResponse & { pinned?: boolean }): IAnnouncementCardView => ({
   id: item.id,
   to: announcementPath(item.slug),
   category: item.category,
@@ -27,6 +29,7 @@ export const toCardView = (item: IAnnouncementSummaryResponse): IAnnouncementCar
   summary: item.summary,
   dateLabel: formatShortDate(item.publishedAt),
   coverUrl: item.coverUrl,
+  pinned: !!item.pinned,
 });
 
 export interface IFilterChip {
@@ -39,7 +42,7 @@ export interface IFilterChip {
 /** Kept in the address (?category=…) so a filtered list can be shared or reopened. */
 const CATEGORY_PARAM = "category";
 
-/** The Announcements page: category chips, the newest one featured, the rest in a grid. */
+/** The Announcements page: category chips, the first (pinned, else newest) featured, the rest in a grid. */
 export const useAnnouncementsPage = () => {
   const { data, isLoading } = useAnnouncements();
   const [params, setParams] = useSearchParams();
@@ -73,7 +76,7 @@ export const useAnnouncementsPage = () => {
   return { view, isLoading, pick };
 };
 
-/** The newest few, for the home page's Latest news. */
+/** The first few (pinned, then newest), for the home page's Latest news. */
 export const useLatestAnnouncements = (count: number) => {
   const { data } = useAnnouncements();
   return useMemo(() => (data?.items ?? []).slice(0, count).map(toCardView), [data, count]);

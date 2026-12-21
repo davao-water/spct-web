@@ -74,7 +74,7 @@ export const requestCode: Handler = async (scope, ctx, req) => {
   const address = email(o.email, "email", f, true);
   f.throwIfAny();
   const event = await loadEvent(scope);
-  const after: Array<() => Promise<void>> = [];
+  const after: Array<() => Promise<unknown>> = [];
 
   const stored = await once(scope, ctx, { method: "POST", path: req.path, actor: `guest:${ctx.guestId}` }, req.body, async () => {
     const ref = parseReference(reference!);

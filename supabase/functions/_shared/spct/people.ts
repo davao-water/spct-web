@@ -113,10 +113,14 @@ export async function addAttendee(
     `insert into spct_private.attendees
        (event_id, id, group_id, is_organizer, first_name, last_name, middle_name, maiden_name, suffix, city, batch_year,
         email_cipher, phone_cipher, email_key, match_key, status, created_at)
-     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16, clock_timestamp())`,
+     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,
+             -- The request's time, as every other record has, plus the time spent so far in this
+             -- transaction, so people added together keep the order they were entered in.
+             $17::timestamptz + (clock_timestamp() - transaction_timestamp()))`,
     [
       scope.eventId, id, groupId, isOrganizer, person.first, person.last, person.middle ?? null, person.maiden ?? null,
       person.suffix ?? null, person.city ?? null, person.batch, sealed.email, sealed.phone, sealed.key, key, status,
+      ctx.now().toISOString(),
     ],
   );
   for (const other of existing) {
@@ -153,7 +157,7 @@ export async function issuePass(scope: Scope, ctx: Ctx, attendeeId: string): Pro
 }
 
 /** The current pass's token, for showing the QR again. */
-export async function currentPassToken(scope: Scope, ctx: Ctx, attendeeId: string): Promise<string | undefined> {
+export async function currentPassToken(scope: Scope, ctx: Pick<Ctx, "cfg">, attendeeId: string): Promise<string | undefined> {
   const pass = await one<{ id: string; token_cipher: string }>(
     scope.tx,
     "select id, token_cipher from spct_private.passes where attendee_id = $1 and revoked_at is null",

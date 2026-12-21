@@ -1,9 +1,14 @@
 import { useEffect, useId, useMemo, useRef, useState, type RefObject } from "react";
 import dayjs from "dayjs";
-import { useSite } from "../data/public/public.hook";
+import hostLogo2002 from "../../assets/logo/dosmildos-2002.png";
+import type { IPublicContentResponse } from "../../models/data/spct/spct.content.public.response";
+import type { IBatchTotal, IEventHomeResponse } from "../../models/data/spct/spct.public.response";
+import { formatCentavos } from "../../utils/format.utils";
+import { eventDay, homepageEntry, isHomepagePartHidden, splitTag, toProgramSummary } from "../../utils/spct.content.utils";
+import { formatPhtClock } from "../../utils/spct.merch.utils";
+import { usePublicContent } from "../data/spct/spct.content.public.hook";
+import { useBatchTotals, useEventHome } from "../data/spct/spct.hook";
 import { useLatestAnnouncements } from "./announcements.hook";
-import type { IPublicSiteResponse } from "../../models/data/public/site.response";
-import { formatShortDate, hasClockTime } from "../../utils/format.utils";
 
 /** The public layout's scroll container (the body itself never scrolls). */
 const SCROLLER_ID = "public-scroller";
@@ -113,7 +118,7 @@ export const useCountdown = (startsAt?: string): ICountdownTile[] => {
 };
 
 export interface IHomeStat {
-  key: "registered" | "batches" | "guests";
+  key: "registered" | "batches" | "third";
   value: number;
   label: string;
   sub: string;
@@ -145,10 +150,25 @@ export interface IHomeView {
   podium: IPodiumPlace[];
   /** "’98", "’02", "’05" — the flag illustration's labels, left to right. */
   flagLabels: [string, string, string];
-  program: IPublicSiteResponse["program"];
+  program: { time: string; title: string; place: string }[];
   nightOverline: string;
-  sponsors: IPublicSiteResponse["sponsors"];
+  sponsors: { id: string; name: string; logoUrl?: string }[];
+  /** Merchandise staff feature on the home page; each links to the merchandise page. */
+  merch: IHomeMerchView[];
+  /** The hero's call to action, as the homepage entry words it. */
+  cta: string;
+  /** Over the closing invitation: "ADMISSION IS FREE". */
   closesLabel: string;
+  /** Which sections show: staff hide homepage parts in Website content; empty ones stay out. */
+  show: Record<"countdown" | "podium" | "program" | "merch" | "news" | "sponsors" | "invitation", boolean>;
+}
+
+export interface IHomeMerchView {
+  id: string;
+  title: string;
+  summary: string;
+  /** "Complete bundle · ₱5,000.00". */
+  product: string;
 }
 
 /** Lines of handwritten text and the width to draw them at. */
@@ -184,64 +204,115 @@ const balanceLines = (text: string, count: number): string[] => {
  * its first comma, as the poster does; phones split that first half again so
  * the letters stay large.
  */
+const lineTitle = (first: string, second: string): IHomeView["title"] => ({
+  wide: scriptLines([first, second]),
+  phone: scriptLines([...balanceLines(first, 2), second]),
+});
+
 const mottoTitle = (motto: string): IHomeView["title"] => {
   const comma = motto.indexOf(",");
   if (comma < 0) {
     const quoted = `“${motto}”`;
     return { wide: scriptLines([quoted]), phone: scriptLines(balanceLines(quoted, 2)) };
   }
-  const first = `“${motto.slice(0, comma + 1)}`;
-  const second = `${motto.slice(comma + 1).trim()}”`;
-  return {
-    wide: scriptLines([first, second]),
-    phone: scriptLines([...balanceLines(first, 2), second]),
-  };
+  return lineTitle(`“${motto.slice(0, comma + 1)}`, `${motto.slice(comma + 1).trim()}”`);
 };
 
 const PODIUM_ORDER = [2, 1, 3] as const;
 
 const shortYear = (batch?: number) => (batch ? `’${String(batch).slice(-2)}` : "");
 
-export const buildHomeView = (site: IPublicSiteResponse): IHomeView => {
-  const starts = dayjs(site.startsAt);
-  const clock = hasClockTime(site.startsAt) ? " · h:mm A" : "";
-  const ranked = site.topBatches.slice(0, 3);
+/** The API has no host-logo field yet; the logos we have are bundled, by host batch. */
+const HOST_LOGOS: Record<number, string> = { 2002: hostLogo2002 };
+
+/** How many sponsors the home page's strip shows. */
+const HOME_SPONSORS = 6;
+
+export interface IHomeSources {
+  event: IEventHomeResponse;
+  /** Every graduation year's counts; empty while they load or if they fail. */
+  batches?: IBatchTotal[];
+  /** The published website content; the event's own slogan stands in without it. */
+  content?: IPublicContentResponse;
+}
+
+/**
+ * The home page from the event (when, where, slogan), the batch totals (counts, podium) and the
+ * published website content (hero words, program, merchandise, sponsors, hidden sections).
+ */
+export const buildHomeView = ({ event, batches = [], content }: IHomeSources): IHomeView => {
+  const day = dayjs(eventDay(event));
+  const clock = event.timeConfirmed ? ` · ${formatPhtClock(event.startsAt)}` : "";
+  const ranked = batches.filter((b) => b.registered > 0).sort((a, b) => b.registered - a.registered || b.batch - a.batch);
   const podium = PODIUM_ORDER.flatMap((rank) => {
     const place = ranked[rank - 1];
-    return place ? [{ rank, batch: place.batch, alumni: place.alumni }] : [];
+    return place ? [{ rank, batch: place.batch, alumni: place.registered }] : [];
   });
+  const registered = ranked.reduce((sum, b) => sum + b.registered, 0);
+  const present = batches.reduce((sum, b) => sum + b.present, 0);
+  const invited = event.batches.max - event.batches.min + 1;
+
+  const home = content && homepageEntry(content);
+  const motto = home ? `${home.line1} ${home.line2}` : (event.slogan ?? event.title);
+  const logo = HOST_LOGOS[event.host.batch];
+  const program = content ? toProgramSummary(content) : [];
+  const sponsors = (content?.sections.sponsors ?? []).slice(0, HOME_SPONSORS).map((s) => ({ id: s.id, name: s.title }));
+  const merch = (content?.sections.merchandise ?? []).map((m) => ({
+    id: m.id,
+    title: m.title,
+    summary: m.summary,
+    product: `${m.product.name} · ${formatCentavos(m.product.price)}`,
+  }));
+  const hidden = (part: Parameters<typeof isHomepagePartHidden>[1]) => isHomepagePartHidden(content, part);
 
   return {
-    startsAt: site.startsAt,
-    overline: site.title.toUpperCase(),
-    host: site.host && {
-      logoUrl: site.host.logoUrl,
-      alt: `${site.host.name}, Batch ${site.host.batch} — this year's host batch`,
-    },
-    motto: site.motto,
-    title: mottoTitle(site.motto),
-    pillars: site.pillars,
-    whenShort: starts.format(`ddd, D MMM YYYY${clock}`),
-    whenLong: starts.format(`dddd, D MMMM YYYY${clock}`),
-    place: site.venueArea,
+    startsAt: event.startsAt,
+    overline: event.title.toUpperCase(),
+    host: logo ? { logoUrl: logo, alt: `${event.host.label}, Batch ${event.host.batch} — this year's host batch` } : undefined,
+    motto,
+    title: home ? lineTitle(`“${home.line1}`, `${home.line2}”`) : mottoTitle(motto),
+    pillars: home ? splitTag(home.tag) : [],
+    whenShort: `${day.format("ddd, D MMM YYYY")}${clock}`,
+    whenLong: `${day.format("dddd, D MMMM YYYY")}${clock}`,
+    place: event.venue,
     stats: [
-      { key: "registered", value: site.stats.registered, label: "Registered alumni", sub: "and counting" },
-      { key: "batches", value: site.stats.batches, label: "Batches represented", sub: "with registered alumni" },
-      { key: "guests", value: site.stats.guests, label: "Registered guests", sub: "family and friends" },
+      { key: "registered", value: registered, label: "Registered alumni", sub: "and counting" },
+      { key: "batches", value: ranked.length, label: "Batches represented", sub: "with registered alumni" },
+      // v2 has no guests: before the night, how many classes are invited; on it, who has arrived.
+      present > 0
+        ? { key: "third", value: present, label: "Checked in", sub: "at the gate tonight" }
+        : { key: "third", value: invited, label: "Batches invited", sub: `classes of ${event.batches.min} to ${event.batches.max}` },
     ],
     podium,
     flagLabels: [shortYear(ranked[1]?.batch), shortYear(ranked[0]?.batch), shortYear(ranked[2]?.batch)],
-    program: site.program,
-    nightOverline: `ON ${starts.format("D MMMM")}`.toUpperCase(),
-    sponsors: site.sponsors.slice(0, 6),
-    closesLabel: `REGISTRATION CLOSES ${formatShortDate(site.registrationClosesAt).toUpperCase()}`,
+    program,
+    nightOverline: `ON ${day.format("D MMMM")}`.toUpperCase(),
+    sponsors,
+    merch,
+    cta: (home?.cta || "Register now").toUpperCase(),
+    closesLabel: event.open.registration ? "REGISTRATION IS OPEN · ADMISSION IS FREE" : "ADMISSION IS FREE",
+    show: {
+      countdown: !hidden("time"),
+      podium: !hidden("batches") && podium.length > 0,
+      program: !hidden("program") && program.length > 0,
+      merch: !hidden("merch-feature") && merch.length > 0,
+      news: !hidden("updates"),
+      sponsors: !hidden("sponsors") && sponsors.length > 0,
+      invitation: !hidden("invitation"),
+    },
   };
 };
 
-/** The home page: the site payload shaped for its sections. */
+/** The home page: the event, the batch totals and the website content, shaped for its sections. */
 export const useHomePage = () => {
-  const { data: site, isLoading } = useSite();
-  const view = useMemo(() => (site ? buildHomeView(site) : undefined), [site]);
+  const event = useEventHome();
+  const batches = useBatchTotals();
+  const content = usePublicContent();
+  const view = useMemo(
+    () => (event.data ? buildHomeView({ event: event.data, batches: batches.data, content: content.data }) : undefined),
+    [event.data, batches.data, content.data],
+  );
   const news = useLatestAnnouncements(3);
-  return { view, news, isLoading };
+  // Wait for the content too, so the hero doesn't swap from the slogan to the homepage's words.
+  return { view, news, isLoading: event.isLoading || content.isLoading };
 };

@@ -9,9 +9,14 @@ import { openPglite } from "../db/pglite.ts";
 import { addRehearsalStaff, EVENT_SLUG, openForRehearsal } from "../rehearsal.ts";
 
 export class MemoryMailer implements Mailer {
-  readonly sent: OutgoingMail[] = [];
+  readonly sent: Array<OutgoingMail & { providerRef: string }> = [];
   async send(mail: OutgoingMail) {
-    this.sent.push(mail);
+    const providerRef = `mem-${this.sent.length + 1}`;
+    this.sent.push({ ...mail, providerRef });
+    return { providerRef };
+  }
+  async find(_eventId: string, customId: string) {
+    return this.sent.find((m) => m.customId === customId)?.providerRef;
   }
   /** The six-digit code in the latest message to this address. */
   codeFor(to: string): string {

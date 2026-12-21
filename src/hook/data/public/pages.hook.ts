@@ -1,60 +1,54 @@
-import { useQuery } from "@tanstack/react-query";
-import dayjs from "dayjs";
-import type { IBatchRankingResponse } from "../../../models/data/public/batches.response";
-import type { IFaqTopicResponse } from "../../../models/data/public/faqs.response";
-import type { IProgramResponse } from "../../../models/data/public/program.response";
-import type { ISponsorTierResponse } from "../../../models/data/public/sponsors.response";
-import PublicServices from "../../../services/data/public/public.services";
+import { useEffect, useMemo, useState } from "react";
+import { manilaDay } from "../../../utils/spct.merch.utils";
+import { eventDay, toFaqTopics, toProgram, toSponsorTiers } from "../../../utils/spct.content.utils";
+import { useEventHome } from "../spct/spct.hook";
+import { usePublicContent } from "../spct/spct.content.public.hook";
 
+// Kept for the v1 CMS hook, which still marks them stale after an edit.
 export const programQueryKey = ["public", "program"];
-export const batchRankingQueryKey = ["public", "batch-ranking"];
 export const sponsorsQueryKey = ["public", "sponsors"];
 export const faqsQueryKey = ["public", "faqs"];
-
-// Sponsors and FAQs change rarely; keep them while the visitor browses.
-const STALE_MS = 5 * 60_000;
-const GC_MS = 30 * 60_000;
 
 /** How often an open Program page checks again on event day. */
 const LIVE_MS = 60_000;
 
+/** The time now, moved on every `everyMs` while `enabled`. */
+const useClock = (enabled: boolean, everyMs: number) => {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!enabled) return;
+    const timer = window.setInterval(() => setNow(Date.now()), everyMs);
+    return () => window.clearInterval(timer);
+  }, [enabled, everyMs]);
+  return now;
+};
+
 /**
- * The timeline. Staff mark items done or happening now on event day, so on
- * that day an open page checks again every minute.
+ * The timeline. Each item's status follows the clock, so on event day an open page works it out
+ * again every minute and fetches the content again (staff may move or add an item on the night).
  */
-export const useProgram = () =>
-  useQuery<IProgramResponse>({
-    queryKey: programQueryKey,
-    queryFn: () => PublicServices.getProgram(),
-    staleTime: LIVE_MS,
-    gcTime: GC_MS,
-    refetchInterval: (query) => {
-      const startsAt = query.state.data?.startsAt;
-      return startsAt && dayjs(startsAt).isSame(dayjs(), "day") ? LIVE_MS : false;
-    },
-  });
+export const useProgram = () => {
+  const event = useEventHome();
+  const isToday = !!event.data && eventDay(event.data) === manilaDay();
+  const content = usePublicContent(isToday ? LIVE_MS : false);
+  const now = useClock(isToday, LIVE_MS);
+  const data = useMemo(
+    () => (content.data && event.data ? toProgram(content.data, event.data, now) : undefined),
+    [content.data, event.data, now],
+  );
+  return { data, isLoading: content.isLoading || event.isLoading, error: content.error ?? event.error };
+};
 
-/** Registrations per batch: the podium and the leaderboard. */
-export const useBatchRanking = () =>
-  useQuery<IBatchRankingResponse>({
-    queryKey: batchRankingQueryKey,
-    queryFn: () => PublicServices.getBatchRanking(),
-    staleTime: 60_000,
-    gcTime: GC_MS,
-  });
+/** Sponsors by tier, top tier first. */
+export const useSponsors = () => {
+  const { data: content, isLoading, error } = usePublicContent();
+  const data = useMemo(() => (content ? toSponsorTiers(content) : undefined), [content]);
+  return { data, isLoading, error };
+};
 
-export const useSponsors = () =>
-  useQuery<ISponsorTierResponse[]>({
-    queryKey: sponsorsQueryKey,
-    queryFn: () => PublicServices.getSponsors(),
-    staleTime: STALE_MS,
-    gcTime: GC_MS,
-  });
-
-export const useFaqs = () =>
-  useQuery<IFaqTopicResponse[]>({
-    queryKey: faqsQueryKey,
-    queryFn: () => PublicServices.getFaqs(),
-    staleTime: STALE_MS,
-    gcTime: GC_MS,
-  });
+/** Questions by topic. */
+export const useFaqs = () => {
+  const { data: content, isLoading, error } = usePublicContent();
+  const data = useMemo(() => (content ? toFaqTopics(content) : undefined), [content]);
+  return { data, isLoading, error };
+};

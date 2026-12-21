@@ -84,3 +84,48 @@ export async function addRehearsalStaff(
   );
   return { staffId, authUserId };
 }
+
+/**
+ * v29's sample website content, published once, for a local rehearsal only. Real content is
+ * written by the content team in Website content.
+ */
+export async function contentForRehearsal(pg: PGlite) {
+  const { rows } = await pg.query<{ n: number }>("select count(*)::int as n from spct_private.content_items where event_id = $1", [EVENT_ID]);
+  if (rows[0].n > 0) return;
+  const staff = await pg.query<{ id: string }>("select id from spct_private.staff where status = 'active' order by created_at limit 1");
+  if (!staff.rows.length) return;
+  const program = ["Registration and check-in", "Opening program", "Dinner and fellowship", "Alumni recognition", "Entertainment", "Grand raffle"];
+  const times = ["15:00", "17:00", "18:00", "19:00", "20:00", "21:00"];
+  const entries: Array<[string, Record<string, unknown>]> = [
+    ["homepage", {
+      title: "74th Grand Alumni Homecoming", body: "Invite your batchmates and come home together.",
+      line1: "Managlahi man ang dalan,", line2: "usa’g gigikanan.", tag: "Balik. Magkita. Magsadya.", cta: "Register now", hidden: [],
+    }],
+    ["announcements", { title: "Registration is free", body: "Admission is sponsored by **DosMildos, Batch 2002**. Register yourself and your classmates on the [registration page](/spct/alumni/register).", group: "Registration", pin: true }],
+    ["announcements", { title: "Gather your batch", body: "Share the homecoming date with your classmates.\n\n- Check your year in the [batch roll call](/spct/alumni/batches)\n- Register classmates who haven’t signed up", group: "Batch coordinators", pin: false }],
+    ["announcements", { title: "Plan your arrival", body: "Check-in starts at 3 PM. Arrive early to meet your batchmates.", group: "Event day", pin: false }],
+    ...program.map((title, i): [string, Record<string, unknown>] => ["program", { title, body: "", time: times[i], place: "Saint Peter’s College of Toril" }]),
+    ...["Petrean Builders", "Bayabas Bakeshop", "Crossing Pharmacy", "Toril Print Hub", "Batch 2002 Alumni", "Batch 2005 Alumni"].map(
+      (title, i): [string, Record<string, unknown>] => ["sponsors", { title, body: "", group: i < 2 ? "Major" : "Supporting" }],
+    ),
+    ["merchandise", { title: "Take a piece of SPCT home.", body: "Embroidered cap, cotton T-shirt, stainless steel bottle, canvas tote and golf umbrella.", productId: "20000000-0000-4000-8000-000000000001" }],
+    ["faqs", { title: "When and where is homecoming?", body: "Sunday, May 16, 2027 at Saint Peter’s College of Toril.", group: "Event" }],
+    ["faqs", { title: "Can I register my classmates?", body: "Yes. Please obtain their permission before registering them.", group: "Registration" }],
+    ["faqs", { title: "Is there an admission fee?", body: "Admission is free, sponsored by DosMildos, Batch 2002.", group: "Registration" }],
+    ["committee", { title: "DosMildos", body: "Batch 2002", group: "Host committee" }],
+    ["contact", { title: "Saint Peter’s College of Toril", body: "Toril, Davao City" }],
+    ["sharing", { title: "SPCT Grand Alumni Homecoming 2027", body: "Join your fellow Petreans on May 16 at Saint Peter’s College of Toril." }],
+  ];
+  const position = new Map<string, number>();
+  for (const [section, payload] of entries) {
+    const at = (position.get(section) ?? 0) + 1;
+    position.set(section, at);
+    const id = crypto.randomUUID();
+    await pg.query("insert into spct_private.content_items (event_id, id, section, position) values ($1, $2, $3, $4)", [EVENT_ID, id, section, at]);
+    await pg.query(
+      `insert into spct_private.content_versions (event_id, id, item_id, revision, payload, state, publish_at, staff_id)
+       values ($1, $2, $3, 1, $4, 'live', now(), $5)`,
+      [EVENT_ID, crypto.randomUUID(), id, JSON.stringify(payload), staff.rows[0].id],
+    );
+  }
+}

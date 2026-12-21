@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { buildBatchesView, filterBatches } from "./batches.hook";
 import { buildFaqsView, topicKey } from "./faqs.hook";
+import { buildHomeView } from "./home.hook";
+import type { IEventHomeResponse } from "../../models/data/spct/spct.public.response";
+import type { IPublicContentResponse } from "../../models/data/spct/spct.content.public.response";
 import { buildProgramView } from "./program.hook";
 import { buildTierViews, initialsOf } from "./sponsors.hook";
 
@@ -111,5 +114,77 @@ describe("faqs view", () => {
 
   it("reads bold and links in answers", () => {
     expect(buildFaqsView(topics, "").groups[0].items[0].answer).toContainEqual({ kind: "bold", text: "alumnus" });
+  });
+});
+
+describe("home view", () => {
+  const event = {
+    slug: "homecoming-2027",
+    title: "74th Grand Alumni Homecoming",
+    venue: "Saint Peter’s College of Toril",
+    startsAt: "2027-05-16T07:00:00.000Z",
+    zone: "Asia/Manila",
+    timeConfirmed: false,
+    host: { batch: 2002, label: "DosMildos" },
+    batches: { min: 1948, max: 2027 },
+    slogan: "MANAGLAHI MAN ANG DALAN, USA’G GIGIKANAN.",
+    state: "live",
+    open: { registration: true, walkIn: false, gate: false },
+    classmateLimit: 10,
+    consentVersion: "draft-1",
+    admissionCentavos: 0,
+  } as IEventHomeResponse;
+  const batches = [
+    { batch: 2005, registered: 3, present: 0 },
+    { batch: 2002, registered: 5, present: 0 },
+    { batch: 1998, registered: 0, present: 0 },
+  ];
+  const entry = { position: 1, body: "", summary: "", publishedAt: "2026-12-01T00:00:00.000Z" };
+  const content = {
+    sections: {
+      homepage: [
+        { ...entry, id: "h", section: "homepage", title: "Home", line1: "One road,", line2: "one home.", tag: "Balik. Magkita.", cta: "Come home", hidden: ["program", "time"] },
+      ],
+      announcements: [],
+      program: [{ ...entry, id: "p", section: "program", title: "Opening", time: "17:00", place: "Gym" }],
+      sponsors: [],
+      merchandise: [
+        {
+          ...entry,
+          id: "m",
+          section: "merchandise",
+          title: "Take a piece of SPCT home.",
+          productId: "x",
+          product: { id: "x", name: "Complete bundle", code: "SPCT-01", category: "Bundles", price: 500000 },
+        },
+      ],
+      faqs: [],
+      gallery: [],
+      committee: [],
+      contact: [],
+      sharing: [],
+    },
+  } as unknown as IPublicContentResponse;
+
+  it("takes the hero's words from the homepage entry", () => {
+    const view = buildHomeView({ event, batches, content });
+    expect(view.title.wide.lines).toEqual(["“One road,", "one home.”"]);
+    expect(view.pillars).toEqual(["Balik.", "Magkita."]);
+    expect(view.cta).toBe("COME HOME");
+    expect(view.whenLong).toBe("Sunday, 16 May 2027");
+  });
+
+  it("falls back to the event's slogan without content", () => {
+    const view = buildHomeView({ event });
+    expect(view.title.wide.lines).toEqual(["“MANAGLAHI MAN ANG DALAN,", "USA’G GIGIKANAN.”"]);
+    expect(view.show).toMatchObject({ countdown: true, program: false, merch: false, sponsors: false });
+  });
+
+  it("hides what staff hid and counts the batches", () => {
+    const view = buildHomeView({ event, batches, content });
+    expect(view.show).toMatchObject({ countdown: false, program: false, podium: true, merch: true, news: true });
+    expect(view.merch[0].product).toMatch(/^Complete bundle · ₱5,000/);
+    expect(view.stats.map((s) => s.value)).toEqual([8, 2, 80]);
+    expect(view.podium.map((p) => p.batch)).toEqual([2005, 2002]);
   });
 });

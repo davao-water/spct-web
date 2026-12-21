@@ -19,7 +19,15 @@ export interface ITierView {
   sponsors: ISponsorView[];
 }
 
-const TONES: Record<string, ITierTone> = { gold: "gold", silver: "silver", bronze: "bronze" };
+/** v1's metal names and the tiers staff choose from in Website content. */
+const TONES: Record<string, ITierTone> = {
+  gold: "gold",
+  silver: "silver",
+  bronze: "bronze",
+  major: "gold",
+  supporting: "silver",
+  community: "bronze",
+};
 
 /** "Petrean Builders" → "PB", "Batch 2002 Alumni" → "B2". */
 export const initialsOf = (name: string) =>
