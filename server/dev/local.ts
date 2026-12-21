@@ -7,7 +7,7 @@ import postgres from "postgres";
 import { loadConfig } from "../../supabase/functions/_shared/spct/config.ts";
 import { randomBytes, toB64url } from "../../supabase/functions/_shared/spct/crypto.ts";
 import type { SpctConfig } from "../../supabase/functions/_shared/spct/config.ts";
-import type { Db } from "../../supabase/functions/_shared/spct/db.ts";
+import { PG_TYPES, type Db } from "../../supabase/functions/_shared/spct/db.ts";
 import { CaptureMailer, type Mailer } from "../../supabase/functions/_shared/spct/mail.ts";
 import { runWorker } from "../../supabase/functions/_shared/spct/worker.ts";
 import { supabaseTokenVerifier } from "../auth.ts";
@@ -68,7 +68,7 @@ async function build(env: Env): Promise<GatewayOptions> {
   if (env.SPCT_POOL_URL) {
     // The cloud development database, with the Edge code running here.
     const cfg = loadConfig((k) => env[k], "postgres", true);
-    const db = new PostgresDb(postgres(env.SPCT_POOL_URL, { prepare: false, max: 3 }));
+    const db = new PostgresDb(postgres(env.SPCT_POOL_URL, { prepare: false, max: 3, types: PG_TYPES }));
     const supabaseUrl = env.SUPABASE_URL ?? env.VITE_SUPABASE_URL ?? "";
     const verifyStaffToken = supabaseUrl ? supabaseTokenVerifier(supabaseUrl) : () => Promise.reject(new Error("SUPABASE_URL is not set."));
     const mailer = new CaptureMailer(db);

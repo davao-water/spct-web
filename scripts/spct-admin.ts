@@ -8,6 +8,7 @@
 // (the same key the API uses). Never point it at production without the committee's approval.
 import postgres from "postgres";
 import { fromB64, hmac } from "../supabase/functions/_shared/spct/crypto.ts";
+import { PG_TYPES } from "../supabase/functions/_shared/spct/db.ts";
 import { normalizeEmail } from "../supabase/functions/_shared/spct/normalize.ts";
 
 const EVENT_SLUG = process.env.SPCT_EVENT_SLUG ?? "homecoming-2027";
@@ -22,7 +23,7 @@ function need(name: string): string {
   return value;
 }
 
-const sql = postgres(need("SPCT_OWNER_URL"), { max: 1, prepare: false });
+const sql = postgres(need("SPCT_OWNER_URL"), { max: 1, prepare: false, types: PG_TYPES });
 
 async function eventId(): Promise<string> {
   const [row] = await sql<{ id: string }[]>`select id from spct_private.events where slug = ${EVENT_SLUG}`;

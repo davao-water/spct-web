@@ -66,6 +66,19 @@ export const commComposePath = `${communicationsPath}/compose`;
 export const commMessagesPath = `${communicationsPath}/messages`;
 export const commDeliveriesPath = `${communicationsPath}/deliveries`;
 export const commTemplatesPath = `${communicationsPath}/templates`;
+// Milestone E. The event settings live at settingsPath (above), which v1 also used.
+export const activityLogPath = `${adminPath}/activity`;
+export const usersPath = `${adminPath}/users`;
+export const usersTeamPath = `${usersPath}/team`;
+export const usersRolesPath = `${usersPath}/roles`;
+export const usersSessionsPath = `${usersPath}/sessions`;
+export const usersSecurityPath = `${usersPath}/security`;
+export const profilePath = `${adminPath}/profile`;
+export const settingsControlPath = `${settingsPath}/control`;
+export const settingsGeneralPath = `${settingsPath}/general`;
+export const settingsRegistrationPath = `${settingsPath}/registration`;
+export const settingsMerchPath = `${settingsPath}/merchandise`;
+export const settingsRafflePath = `${settingsPath}/raffle`;
 
 export const registrantDetailPath = (registrantId: string) =>
   `${registrantsPath}/${registrantId}`;

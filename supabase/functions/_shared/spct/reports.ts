@@ -356,7 +356,7 @@ async function awardRows(c: RunCtx, which: "active" | "unclaimed"): Promise<Row[
 }
 
 const CORRECTIONS = [
-  "attendance.voided", "attendee.cancelled", "attendee.merged", "duplicate.distinct", "pass.reissued", "order.cancelled",
+  "attendance.voided", "attendee.cancelled", "attendee.corrected", "attendee.restored", "attendee.merged", "duplicate.distinct", "pass.reissued", "order.cancelled",
   "payment.reversed", "order.release_undone", "stock.adjusted", "raffle.redrawn", "content.archived", "campaign.cancelled",
 ];
 

@@ -3,7 +3,7 @@ import type { Sql } from "postgres";
 import type { Db, Tx } from "../../supabase/functions/_shared/spct/db.ts";
 
 // Both drivers return timestamps as Date; the handlers expect ISO strings, the same on every driver.
-function plain<R>(row: Record<string, unknown>): R {
+export function plain<R>(row: Record<string, unknown>): R {
   for (const [k, v] of Object.entries(row)) if (v instanceof Date) row[k] = v.toISOString();
   return row as R;
 }

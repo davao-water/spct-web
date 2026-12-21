@@ -114,8 +114,9 @@ export interface PersonName {
 export function personName(value: unknown, path: string, f: Fields): PersonName {
   const o = object(value, path, ["first", "last", "middle", "maiden", "suffix", "city"], f);
   const part = (key: string, required: boolean, label: string) => {
-    const out = text(o[key], `${path}.${key}`, f, { required, max: 80, label });
-    if (out && key !== "city" && !NAME.test(out)) f.add(`${path}.${key}`, "Use letters, spaces, hyphens, apostrophes and periods.");
+    const at = path ? `${path}.${key}` : key;
+    const out = text(o[key], at, f, { required, max: 80, label });
+    if (out && key !== "city" && !NAME.test(out)) f.add(at, "Use letters, spaces, hyphens, apostrophes and periods.");
     return out;
   };
   return {

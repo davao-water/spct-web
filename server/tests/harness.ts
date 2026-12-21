@@ -1,12 +1,13 @@
-import type { PGlite } from "@electric-sql/pglite";
 import type { SpctConfig } from "../../supabase/functions/_shared/spct/config.ts";
 import type { Ctx, Reply, StaffClaims } from "../../supabase/functions/_shared/spct/context.ts";
 import { FieldCipher, randomBytes, randomToken, toB64url } from "../../supabase/functions/_shared/spct/crypto.ts";
+import type { Db } from "../../supabase/functions/_shared/spct/db.ts";
 import type { Mailer, OutgoingMail } from "../../supabase/functions/_shared/spct/mail.ts";
 import { handle } from "../../supabase/functions/_shared/spct/router.ts";
-import type { PgliteDb } from "../db/adapters.ts";
+import { inject } from "vitest";
 import { openPglite } from "../db/pglite.ts";
-import { addRehearsalStaff, EVENT_SLUG, openForRehearsal } from "../rehearsal.ts";
+import { freshDatabase } from "../pg/realdb.ts";
+import { addRehearsalStaff, EVENT_SLUG, openForRehearsal, type Queryable } from "../rehearsal.ts";
 
 export class MemoryMailer implements Mailer {
   readonly sent: Array<OutgoingMail & { providerRef: string }> = [];
@@ -35,8 +36,8 @@ async function verifyTestToken(token: string): Promise<StaffClaims> {
 }
 
 export interface Env {
-  pg: PGlite;
-  db: PgliteDb;
+  pg: Queryable;
+  db: Db;
   cfg: SpctConfig;
   mailer: MemoryMailer;
   clock: { now: Date };
@@ -44,8 +45,15 @@ export interface Env {
   staff(role: string, opts?: { batch?: number; name?: string }): Promise<Browser>;
 }
 
-export async function makeEnv(opts: { open?: boolean } = {}): Promise<Env> {
-  const { pg, db } = await openPglite();
+/**
+ * A fresh database with the migrations applied: in-memory PGlite by default, or the one given
+ * (the real-Postgres suite passes a database copied from its migrated template).
+ */
+export async function makeEnv(opts: { open?: boolean; source?: { pg: Queryable; db: Db; dbMode?: SpctConfig["dbMode"] } } = {}): Promise<Env> {
+  // Under `npm run test:pg` every test gets its own copy of the migrated template on a real cluster.
+  const realPg = inject("pgUrl");
+  const source = opts.source ?? (realPg ? { ...(await freshDatabase(realPg, 4)), dbMode: "postgres" as const } : undefined);
+  const { pg, db } = source ?? (await openPglite());
   const cfg: SpctConfig = {
     gatewaySecret: randomBytes(32),
     lookupKey: randomBytes(32),
@@ -53,7 +61,7 @@ export async function makeEnv(opts: { open?: boolean } = {}): Promise<Env> {
     mailMode: "capture",
     requireMfa: true,
     devTools: false,
-    dbMode: "pglite",
+    dbMode: source?.dbMode ?? "pglite",
   };
   if (opts.open !== false) await openForRehearsal(pg);
   const mailer = new MemoryMailer();
@@ -127,6 +135,7 @@ export class Browser {
   get = (path: string) => this.call("GET", path);
   post = (path: string, body?: unknown, opts?: CallOptions) => this.call("POST", path, body, opts);
   patch = (path: string, body?: unknown, opts?: CallOptions) => this.call("PATCH", path, body, opts);
+  delete = (path: string, opts?: CallOptions) => this.call("DELETE", path, undefined, opts);
 }
 
 /** `.data` of a Result body. */

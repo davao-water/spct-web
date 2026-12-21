@@ -27,6 +27,11 @@ import {
   queueCampaign,
 } from "./handlers/communications.ts";
 import { downloadExport, exportStatus, listAudit, report, requestExport } from "./handlers/reports.ts";
+import {
+  changeSettings, getSettings, grantRole, inviteStaff, listRoles, listSessions, listStaff, myProfile, revokeRole, revokeSessionHandler,
+  setStaffState, updateProfile,
+} from "./handlers/admin.ts";
+import { cancelAttendee, correctAttendee, restoreAttendee } from "./handlers/corrections.ts";
 import type { ApiRequest, Handler, HandlerResult } from "./handlers/types.ts";
 
 interface Route {
@@ -45,7 +50,7 @@ function route(method: string, path: string, handler: Handler): Route {
   return { method, pattern: new RegExp(`^${source}$`), keys, handler };
 }
 
-// The milestone A to D operations from openapi.yaml, plus the few marked extensions. Each handler checks its own access.
+// The milestone A to E operations from openapi.yaml, plus the few marked extensions. Each handler checks its own access.
 // The first route matching both path and method wins, so a fixed path sits before a {id} one.
 const ROUTES: Route[] = [
   route("GET", "/events/{event}/public", eventHome),
@@ -60,10 +65,15 @@ const ROUTES: Route[] = [
   route("POST", "/events/{event}/staff/login", login),
   route("POST", "/events/{event}/logout", logout),
   route("GET", "/events/{event}/profile", staffProfile),
+  route("PATCH", "/events/{event}/profile", updateProfile),
+  route("GET", "/events/{event}/profile/details", myProfile), // extension: My profile (email, roles, recent sign-ins)
   route("GET", "/events/{event}/dashboard", dashboard),
   route("GET", "/events/{event}/attendees", listAttendees),
   route("POST", "/events/{event}/attendees", staffRegistration),
   route("GET", "/events/{event}/attendees/{id}", attendeeDetails),
+  route("PATCH", "/events/{event}/attendees/{id}", correctAttendee),
+  route("POST", "/events/{event}/attendees/{id}/cancel", cancelAttendee),
+  route("POST", "/events/{event}/attendees/{id}/restore", restoreAttendee),
   route("POST", "/events/{event}/attendees/{id}/passes", reissuePass),
   route("GET", "/events/{event}/duplicates", listDuplicates),
   route("POST", "/events/{event}/duplicates/{id}/resolve", resolveDuplicates),
@@ -140,6 +150,17 @@ const ROUTES: Route[] = [
   route("GET", "/events/{event}/exports/{id}", exportStatus),
   route("GET", "/events/{event}/exports/{id}/file", downloadExport), // extension: the file, permission checked again
   route("GET", "/events/{event}/audit", listAudit),
+  // Milestone E: user management, sessions, profile and event settings.
+  route("GET", "/events/{event}/staff", listStaff),
+  route("POST", "/events/{event}/staff", inviteStaff),
+  route("PATCH", "/events/{event}/staff/{id}", setStaffState),
+  route("GET", "/events/{event}/roles", listRoles), // extension: the read-only role templates for the grant form
+  route("POST", "/events/{event}/assignments", grantRole),
+  route("DELETE", "/events/{event}/assignments/{id}", revokeRole),
+  route("GET", "/events/{event}/sessions", listSessions),
+  route("DELETE", "/events/{event}/sessions/{id}", revokeSessionHandler),
+  route("GET", "/events/{event}/settings", getSettings),
+  route("PATCH", "/events/{event}/settings", changeSettings),
   // Local development only; both refuse unless the server runs with SPCT_DEV_TOOLS.
   route("POST", "/events/{event}/dev/login", devLogin),
   route("GET", "/events/{event}/dev/mail", devMail),

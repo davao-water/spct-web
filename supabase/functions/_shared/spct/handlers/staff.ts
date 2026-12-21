@@ -10,6 +10,7 @@ import { createSession } from "../sessions.ts";
 import { batchLimited, can, requirePermission, requireStaff, type StaffContext } from "../staff.ts";
 import { Fields, isUuid, object, text, uuid } from "../validate.ts";
 import { paging } from "../paging.ts";
+import { sealStaffEmail } from "./admin.ts";
 import { errorReply, result, type Handler } from "./types.ts";
 
 async function loginEvent(scope: Scope, staffId: string | null, outcome: string) {
@@ -60,6 +61,19 @@ export const login: Handler = async (scope, ctx, req) => {
     if (!assigned) {
       await loginEvent(scope, staff.id, "no_assignment");
       return errorReply(403, "no_assignment", "You have no role in this event.");
+    }
+    if (claims.email) {
+      // Fills in the readable email for User management the first time (rows added before milestone E,
+      // or by the command line, hold only the digest). Only when the login's email is the one on file.
+      const address = normalizeEmail(claims.email);
+      const sealed = await one<{ id: string }>(
+        scope.tx,
+        "select id from spct_private.staff where id = $1 and email_cipher is null and email_key = $2",
+        [staff.id, await emailKey(ctx, address)],
+      );
+      if (sealed) {
+        await scope.tx.query("update spct_private.staff set email_cipher = $2 where id = $1", [staff.id, await sealStaffEmail(ctx, staff.id, address)]);
+      }
     }
     await loginEvent(scope, staff.id, "success");
     sessions.push(await createSession(scope, ctx, { staffId: staff.id }));

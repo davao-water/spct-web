@@ -1,5 +1,8 @@
 import { redirect } from "react-router";
-import { LuChartColumn, LuClipboardCheck, LuGift, LuLayoutDashboard, LuListOrdered, LuMail, LuMonitorPlay, LuNewspaper, LuScanLine, LuShoppingBag, LuUsers } from "react-icons/lu";
+import {
+  LuChartColumn, LuClipboardCheck, LuGift, LuHistory, LuLayoutDashboard, LuListOrdered, LuMail, LuMonitorPlay, LuNewspaper, LuScanLine, LuSettings,
+  LuShieldCheck, LuShoppingBag, LuUserRound, LuUsers,
+} from "react-icons/lu";
 import type { IRoute } from "../models/common/route.model";
 import StaffDashboard from "../pages/spct/dashboard/StaffDashboard";
 import Registrations from "../pages/spct/registrations/Registrations";
@@ -28,6 +31,17 @@ import CommMessages from "../pages/spct/communications/CommMessages";
 import CommDeliveries from "../pages/spct/communications/CommDeliveries";
 import CommTemplates from "../pages/spct/communications/CommTemplates";
 import Reports from "../pages/spct/reports/Reports";
+import ActivityLog from "../pages/spct/admin/ActivityLog";
+import UsersTeam from "../pages/spct/admin/UsersTeam";
+import UsersRoles from "../pages/spct/admin/UsersRoles";
+import UsersSessions from "../pages/spct/admin/UsersSessions";
+import UsersSecurity from "../pages/spct/admin/UsersSecurity";
+import MyProfile from "../pages/spct/admin/MyProfile";
+import SettingsControl from "../pages/spct/settings/SettingsControl";
+import SettingsGeneral from "../pages/spct/settings/SettingsGeneral";
+import SettingsRegistration from "../pages/spct/settings/SettingsRegistration";
+import SettingsMerch from "../pages/spct/settings/SettingsMerch";
+import SettingsRaffle from "../pages/spct/settings/SettingsRaffle";
 import {
   adminBatchesPath,
   adminMerchPath,
@@ -46,6 +60,12 @@ import {
   registrationsAllPath,
   registrationsPath,
   reportsPath,
+  activityLogPath,
+  usersPath,
+  usersTeamPath,
+  profilePath,
+  settingsPath,
+  settingsControlPath,
 } from "./common/main.route";
 
 /** A section's bare URL opens its first tab. */
@@ -70,7 +90,7 @@ const openTab = (path: string): IRoute => ({
  *   ProtectedLayout); the server checks every request anyway.
  *
  * Version 2, milestones A (registration to gate), B (merchandise), C (raffle, monitor, event day) and
- * D (website content, communications, reports).
+ * D (website content, communications, reports), E (activity log, user management, my profile, event settings).
  * The v1 pages (payments, v1 raffle, CMS, reports, settings) stay in the repository, unrouted.
  */
 export const protectedViewsRoutes: IRoute[] = [
@@ -204,5 +224,51 @@ export const protectedViewsRoutes: IRoute[] = [
     // Every report needs `reports` on the server; the administration reports also need `logs`.
     permissions: ["reports"],
     Component: Reports,
+  },
+  {
+    key: "activity",
+    path: activityLogPath,
+    label: "Activity log",
+    icon: LuHistory,
+    permissions: ["logs"],
+    Component: ActivityLog,
+  },
+  {
+    key: "users",
+    path: usersPath,
+    label: "User management",
+    icon: LuShieldCheck,
+    permissions: ["users"],
+    children: [
+      openTab(usersTeamPath),
+      { key: "team", path: "team", label: "Users", Component: UsersTeam },
+      { key: "roles", path: "roles", label: "Roles & permissions", Component: UsersRoles },
+      { key: "sessions", path: "sessions", label: "Sessions", Component: UsersSessions },
+      { key: "security", path: "security", label: "Security", Component: UsersSecurity },
+    ],
+  },
+  {
+    key: "settings",
+    path: settingsPath,
+    label: "Event settings",
+    icon: LuSettings,
+    permissions: ["settings"],
+    children: [
+      openTab(settingsControlPath),
+      { key: "control", path: "control", label: "Control panel", Component: SettingsControl },
+      { key: "general", path: "general", label: "General", Component: SettingsGeneral },
+      { key: "registration", path: "registration", label: "Registration", Component: SettingsRegistration },
+      { key: "merchandise", path: "merchandise", label: "Merchandise", Component: SettingsMerch },
+      { key: "raffle", path: "raffle", label: "Raffle", Component: SettingsRaffle },
+    ],
+  },
+  {
+    // Everyone signed in has a profile; it opens from the user menu rather than the rail.
+    key: "profile",
+    path: profilePath,
+    label: "My profile",
+    icon: LuUserRound,
+    isNotNav: true,
+    Component: MyProfile,
   },
 ];

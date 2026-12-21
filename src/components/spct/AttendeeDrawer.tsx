@@ -1,10 +1,15 @@
 import type { ReactNode } from "react";
 import { Alert, Avatar, Button, Drawer, Modal, Skeleton } from "antd";
-import { LuQrCode, LuUndo2 } from "react-icons/lu";
+import { LuBan, LuPencil, LuQrCode, LuRotateCcw, LuUndo2 } from "react-icons/lu";
 import StatusPill from "../common/status/StatusPill";
 import ReasonModal from "../registrant/ReasonModal";
+import CorrectNameDialog from "./corrections/CorrectNameDialog";
+import CorrectionNotice from "./corrections/CorrectionNotice";
+import CorrectionReasonDialog from "./corrections/CorrectionReasonDialog";
 import { useAttendeeDrawerHook } from "../../hook/spct/attendee.drawer.hook";
+import { useAttendeeCorrectionsHook } from "../../hook/spct/attendee.corrections.hook";
 import * as checkin from "../../styles/checkin/checkin.css";
+import * as corrections from "../../styles/spct/corrections.css";
 import * as styles from "../../styles/spct/staff.css";
 import { nameInitials } from "../../utils/format.utils";
 import {
@@ -27,9 +32,10 @@ const Fact = ({ label, children }: { label: string; children: ReactNode }) => (
   </>
 );
 
-/** A registration's details beside the list, with reissue and undo for those allowed. */
+/** A registration's details beside the list, with reissue, undo and corrections for those allowed. */
 const AttendeeDrawer = ({ attendeeId, onClose }: IProps) => {
   const h = useAttendeeDrawerHook(attendeeId);
+  const c = useAttendeeCorrectionsHook(attendeeId);
   const d = h.details;
   const name = d?.displayName ?? h.summary?.name ?? "";
 
@@ -42,22 +48,38 @@ const AttendeeDrawer = ({ attendeeId, onClose }: IProps) => {
       destroyOnHidden
       styles={{ content: h.themeVars }}
       footer={
-        (h.canReissue || h.canUndo) && (
+        (h.canReissue || h.canUndo || c.canCorrect || c.canCancel || c.canRestore) && (
           <div className={styles.drawerActions}>
+            {c.canCorrect && (
+              <Button className={corrections.action} icon={<LuPencil />} onClick={(e) => c.openName(e.currentTarget)}>
+                Correct name
+              </Button>
+            )}
             {h.canReissue && (
-              <Button icon={<LuQrCode />} onClick={h.openReissue}>
+              <Button className={corrections.action} icon={<LuQrCode />} onClick={h.openReissue}>
                 Reissue pass
               </Button>
             )}
+            {c.canRestore && (
+              <Button className={corrections.action} icon={<LuRotateCcw />} onClick={(e) => c.openRestore(e.currentTarget)}>
+                Restore registration
+              </Button>
+            )}
             {h.canUndo && (
-              <Button danger icon={<LuUndo2 />} onClick={h.openUndo}>
+              <Button className={corrections.action} danger icon={<LuUndo2 />} onClick={h.openUndo}>
                 Undo check-in
+              </Button>
+            )}
+            {c.canCancel && (
+              <Button className={corrections.action} danger icon={<LuBan />} onClick={(e) => c.openCancel(e.currentTarget)}>
+                Cancel registration
               </Button>
             )}
           </div>
         )
       }
     >
+      {c.notice && <CorrectionNotice notice={c.notice} noticeRef={c.noticeRef} onClose={c.dismissNotice} />}
       {h.isLoading && <Skeleton active avatar paragraph={{ rows: 6 }} />}
       {h.error && <Alert type="error" showIcon message={h.error} />}
 
@@ -160,6 +182,40 @@ const AttendeeDrawer = ({ attendeeId, onClose }: IProps) => {
         A new QR pass is issued for {name}. The old QR stops working at once — anyone holding it will be turned away
         at the gate. Headcount doesn't change.
       </Modal>
+
+      <CorrectNameDialog
+        open={c.dialog === "name"}
+        name={c.name}
+        initial={c.initialName}
+        form={c.nameForm}
+        error={c.error}
+        stale={c.stale}
+        reloading={c.reloading}
+        saving={c.isSaving}
+        themeVars={h.themeVars}
+        onReload={() => void c.reload()}
+        onSave={c.saveName}
+        onCancel={c.close}
+        afterClose={c.afterClose}
+      />
+
+      <CorrectionReasonDialog
+        kind={c.reasonKind}
+        open={c.dialog === "cancel" || c.dialog === "restore"}
+        name={c.name}
+        checkedIn={c.checkedIn}
+        form={c.reasonForm}
+        error={c.error}
+        arrived={c.arrived}
+        stale={c.stale}
+        reloading={c.reloading}
+        saving={c.isSaving}
+        themeVars={h.themeVars}
+        onReload={() => void c.reload()}
+        onSubmit={c.reasonKind === "cancel" ? c.saveCancel : c.saveRestore}
+        onCancel={c.close}
+        afterClose={c.afterClose}
+      />
 
       <ReasonModal
         open={h.undoOpen}

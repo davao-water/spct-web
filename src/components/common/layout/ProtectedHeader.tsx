@@ -1,9 +1,11 @@
 import { Avatar, Button, Dropdown, Modal, type MenuProps } from "antd";
 import { ExclamationCircleOutlined } from "@ant-design/icons";
-import { LuLogOut, LuMenu, LuMoon, LuSun, LuUser } from "react-icons/lu";
+import { LuLogOut, LuMenu, LuMoon, LuSun, LuUser, LuUserRound } from "react-icons/lu";
+import { useNavigate } from "react-router";
 import appSeal from "../../../assets/logo/spct-seal.png";
 import { useProtectedHeaderHook } from "../../../hook/layout/protected.hook";
 import { useAccountLogoutHook } from "../../../hook/account/account.logout.hook";
+import { profilePath } from "../../../routes/common/main.route";
 import { themeTokenVars } from "../../../utils/theme.vars.utils";
 import WovenLine from "../brand/WovenLine";
 import * as styles from "../../../styles/layout/protected.layout.css";
@@ -22,8 +24,10 @@ type IProps = {
 const ProtectedHeader = ({ compact = false, onOpenMenu }: IProps) => {
   const h = useProtectedHeaderHook();
   const logout = useAccountLogoutHook();
+  const navigate = useNavigate();
 
   const userMenu: MenuProps["items"] = [
+    { key: "profile", icon: <LuUserRound />, label: "My profile", onClick: () => navigate(profilePath) },
     {
       key: "theme",
       icon: h.isDarkMode ? <LuSun /> : <LuMoon />,

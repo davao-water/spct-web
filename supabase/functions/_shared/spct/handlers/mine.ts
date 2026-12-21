@@ -9,6 +9,7 @@ import { addAttendee, currentPassToken, decryptField, displayName } from "../peo
 import { orderSummaries } from "../merch.ts";
 import { findSession } from "../sessions.ts";
 import { Fields, isUuid, personName, reason } from "../validate.ts";
+import { closeReviewsOf, lockCounterparts } from "./corrections.ts";
 import { result, type Handler } from "./types.ts";
 
 /** The signed-in organizer's group. Every /mine route goes through this: nobody reads another group. */
@@ -153,12 +154,13 @@ export const cancelMyAttendee: Handler = async (scope, ctx, req) => {
   const why = reason(req.body);
   return once(scope, ctx, { method: "POST", path: req.path, actor: `group:${groupId}` }, req.body, async () => {
     const attendee = await groupAttendee(scope, groupId, req.params.id);
-    await scope.tx.query("select 1 from spct_private.attendees where id = $1 for update", [attendee.id]);
+    await lockCounterparts(scope, attendee.id);
     if (attendee.arrived_at) throw conflict("already_arrived", "This person has already checked in.");
     if (attendee.status === "cancelled") return { status: 200, body: result({ status: "cancelled" }, { id: attendee.id, status: "cancelled" }) };
     const now = ctx.now().toISOString();
     await scope.tx.query("update spct_private.attendees set status = 'cancelled', version = version + 1 where id = $1", [attendee.id]);
     await scope.tx.query("update spct_private.passes set revoked_at = $2 where attendee_id = $1 and revoked_at is null", [attendee.id, now]);
+    await closeReviewsOf(scope, ctx, attendee.id, null);
     await audit(scope, ctx, { groupId, action: "attendee.cancelled", targetType: "attendee", targetId: attendee.id, details: { reason: why, by: "organizer" } });
     return { status: 200, body: result({ status: "cancelled" }, { id: attendee.id, status: "cancelled" }) };
   });

@@ -6,7 +6,7 @@
 import postgres from "npm:postgres@3.4.7";
 import { loadConfig } from "../_shared/spct/config.ts";
 import { safeEqual } from "../_shared/spct/crypto.ts";
-import type { Db, Tx } from "../_shared/spct/db.ts";
+import { PG_TYPES, type Db, type Tx } from "../_shared/spct/db.ts";
 import { CaptureMailer, UnavailableMailer } from "../_shared/spct/mail.ts";
 import { recordProviderEvents, runWorker, type ProviderEvent } from "../_shared/spct/worker.ts";
 
@@ -17,7 +17,7 @@ declare const Deno: {
 
 const env = (name: string) => Deno.env.get(name);
 const cfg = loadConfig(env, "postgres", false);
-const sql = postgres(env("SPCT_POOL_URL") ?? "", { prepare: false, max: 2, idle_timeout: 20 });
+const sql = postgres(env("SPCT_POOL_URL") ?? "", { prepare: false, max: 2, idle_timeout: 20, types: PG_TYPES });
 
 function plain(row: Record<string, unknown>) {
   for (const [k, v] of Object.entries(row)) if (v instanceof Date) row[k] = v.toISOString();

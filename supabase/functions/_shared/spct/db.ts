@@ -34,3 +34,15 @@ export async function one<R>(tx: Tx, text: string, params: unknown[] = []): Prom
   const rows = await tx.query<R>(text, params);
   return rows[0];
 }
+
+/**
+ * Options every postgres.js pool must pass. postgres.js binds a parameter aimed at a json or jsonb
+ * column through JSON.stringify, so the JSON text these handlers send (what PGlite takes) would be
+ * stored as one JSON string instead of an object. Text goes in as written; anything else is encoded.
+ * Found by the real-PostgreSQL suite (npm run test:pg); PGlite can't show it.
+ */
+const jsonParam = (x: unknown) => (typeof x === "string" ? x : JSON.stringify(x));
+export const PG_TYPES = {
+  jsonText: { to: 114, from: [114], serialize: jsonParam, parse: (x: string) => JSON.parse(x) },
+  jsonbText: { to: 3802, from: [3802], serialize: jsonParam, parse: (x: string) => JSON.parse(x) },
+};

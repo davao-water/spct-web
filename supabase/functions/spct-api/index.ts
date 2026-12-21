@@ -5,7 +5,7 @@ import { createRemoteJWKSet, jwtVerify } from "npm:jose@6.1.0";
 import { loadConfig } from "../_shared/spct/config.ts";
 import type { StaffClaims } from "../_shared/spct/context.ts";
 import { toB64url } from "../_shared/spct/crypto.ts";
-import type { Db, Tx } from "../_shared/spct/db.ts";
+import { PG_TYPES, type Db, type Tx } from "../_shared/spct/db.ts";
 import { CaptureMailer, UnavailableMailer } from "../_shared/spct/mail.ts";
 import { serveSigned } from "../_shared/spct/serve.ts";
 
@@ -19,7 +19,7 @@ const env = (name: string) => Deno.env.get(name);
 const cfg = loadConfig(env, "postgres", false);
 
 // A pooled login with NOINHERIT and membership only in spct_runtime (see PROGRESS.md). Transaction pooling: no prepared statements.
-const sql = postgres(env("SPCT_POOL_URL") ?? "", { prepare: false, max: 3, idle_timeout: 20 });
+const sql = postgres(env("SPCT_POOL_URL") ?? "", { prepare: false, max: 3, idle_timeout: 20, types: PG_TYPES });
 
 function plain(row: Record<string, unknown>) {
   for (const [k, v] of Object.entries(row)) if (v instanceof Date) row[k] = v.toISOString();
