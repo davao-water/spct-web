@@ -319,6 +319,7 @@ export const personName = style({
   fontWeight: 600,
   whiteSpace: "nowrap",
   ":hover": { color: `${colorPrimaryText} !important` },
+  ":focus-visible": { outline: `2px solid ${colorPrimaryText}`, outlineOffset: 2, borderRadius: 2 },
 });
 
 export const personRef = style({ fontSize: 12, color: colorTextSecondary });

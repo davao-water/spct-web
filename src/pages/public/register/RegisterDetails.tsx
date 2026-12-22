@@ -115,22 +115,27 @@ const RegisterDetails = () => {
       </FormSection>
 
       <fieldset className={styles.fieldset}>
-        <legend className={styles.legend}>
+        <legend className={styles.legend} id="attending-legend">
           Will you attend?
           <span className={styles.requiredStar} aria-hidden>
             *
           </span>
         </legend>
-        <Form.Item name="attending" rules={[{ required: true, message: "Tell us if you’re coming." }]}>
-          <Radio.Group className={styles.radioTiles} aria-required>
-            <Radio value className={styles.radioTile}>
-              Yes, include me in the attendee list.
-            </Radio>
-            <Radio value={false} className={styles.radioTile}>
-              No, I’m registering classmates only.
-            </Radio>
-          </Radio.Group>
-        </Form.Item>
+        {/* "Required" belongs on a radiogroup. Ant's Radio.Group is a bare div that takes no role, so the
+            group is this wrapper, and required={false} stops Form.Item copying aria-required onto that
+            div (the rule still validates). */}
+        <div role="radiogroup" aria-labelledby="attending-legend" aria-required="true">
+          <Form.Item name="attending" required={false} rules={[{ required: true, message: "Tell us if you’re coming." }]}>
+            <Radio.Group className={styles.radioTiles}>
+              <Radio value className={styles.radioTile}>
+                Yes, include me in the attendee list.
+              </Radio>
+              <Radio value={false} className={styles.radioTile}>
+                No, I’m registering classmates only.
+              </Radio>
+            </Radio.Group>
+          </Form.Item>
+        </div>
       </fieldset>
 
       <WizardActions onContinue={h.submit} />

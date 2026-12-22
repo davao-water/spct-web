@@ -122,6 +122,13 @@ const componentTokens = (isDarkMode: boolean): ThemeConfig["components"] => ({
           rowSelectedHoverBg: "#F3E4E9",
           borderColor: "#F1F5F9",
         }),
+    // The empty-table message is real text, not a disabled control: Ant's disabled grey fails contrast.
+    colorTextDisabled: isDarkMode ? "rgba(255, 255, 255, 0.65)" : "#64748B",
+  },
+  // The "Off" track carries white text: Ant's quaternary grey under it is too light to read.
+  Switch: {
+    colorTextQuaternary: isDarkMode ? "#5B6470" : "#64748B",
+    colorTextTertiary: isDarkMode ? "#6B7480" : "#475569",
   },
   Drawer: {
     paddingLG: 24,
@@ -132,11 +139,35 @@ const componentTokens = (isDarkMode: boolean): ThemeConfig["components"] => ({
  * Single source of truth for the theme config. Dark mode is the only thing a
  * user can change; the brand colour stays put either way.
  */
-export const buildThemeConfig = (isDarkMode = false): ThemeConfig => ({
+/**
+ * "Increase contrast" in the operating system: secondary text, placeholders and borders move a step
+ * darker (lighter in dark mode), reaching every page through the token CSS vars. Read when the theme
+ * is built (start-up and the dark-mode switch).
+ */
+const prefersMoreContrast = () =>
+  typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(prefers-contrast: more)").matches;
+
+const MORE_CONTRAST_LIGHT = {
+  colorTextSecondary: "#334155",
+  colorTextTertiary: "#475569",
+  colorTextPlaceholder: "#475569",
+  colorBorder: "#64748B",
+  colorBorderSecondary: "#94A3B8",
+} as const;
+
+const MORE_CONTRAST_DARK = {
+  colorTextSecondary: "rgba(255, 255, 255, 0.88)",
+  colorTextTertiary: "rgba(255, 255, 255, 0.75)",
+  colorTextPlaceholder: "rgba(255, 255, 255, 0.7)",
+  colorBorder: "rgba(255, 255, 255, 0.5)",
+  colorBorderSecondary: "rgba(255, 255, 255, 0.35)",
+} as const;
+
+export const buildThemeConfig = (isDarkMode = false, moreContrast = prefersMoreContrast()): ThemeConfig => ({
   algorithm: isDarkMode ? [defaultAlgorithm, darkAlgorithm] : [defaultAlgorithm],
   token: isDarkMode
-    ? { colorPrimary: BRAND_COLOR_PRIMARY, ...SHAPE_TOKEN }
-    : { colorPrimary: BRAND_COLOR_PRIMARY, ...SHAPE_TOKEN, ...LIGHT_SURFACE_TOKEN },
+    ? { colorPrimary: BRAND_COLOR_PRIMARY, ...SHAPE_TOKEN, ...(moreContrast ? MORE_CONTRAST_DARK : {}) }
+    : { colorPrimary: BRAND_COLOR_PRIMARY, ...SHAPE_TOKEN, ...LIGHT_SURFACE_TOKEN, ...(moreContrast ? MORE_CONTRAST_LIGHT : {}) },
   components: componentTokens(isDarkMode),
 });
 

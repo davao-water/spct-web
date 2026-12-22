@@ -34,7 +34,9 @@ const StatArt = ({ stat, flagLabels }: { stat: IHomeStat; flagLabels: IHomeView[
 const CountdownTiles = ({ startsAt }: { startsAt: string }) => {
   const countdown = useCountdown(startsAt);
   return (
-    <ul className={styles.tiles} role="timer" aria-live="off" aria-label="Time until the homecoming">
+    // The timer role sits on a wrapper: on the list itself it would orphan the tiles.
+    <div role="timer" aria-live="off" aria-label="Time until the homecoming">
+      <ul className={styles.tiles}>
       {countdown.map((tile) => (
         <li key={tile.label} className={classNames(styles.tile, tile.label === "SECONDS" && styles.tileSeconds)}>
           <TileBand />
@@ -42,7 +44,8 @@ const CountdownTiles = ({ startsAt }: { startsAt: string }) => {
           <span className={styles.tileLabel}>{tile.label}</span>
         </li>
       ))}
-    </ul>
+      </ul>
+    </div>
   );
 };
 

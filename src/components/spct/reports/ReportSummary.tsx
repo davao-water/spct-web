@@ -33,14 +33,15 @@ const BarList = ({ chart, onBar }: { chart: IReportChart; onBar: IProps["onBar"]
                 type="button"
                 className={styles.bar}
                 title={`${item.label}: ${formatCount(item.value)}`}
-                aria-label={`${item.label}: ${formatCount(item.value)}. Open these records`}
                 onClick={() => onBar(chart, item.key)}
               >
-                <span className={styles.barLabel}>{item.label}</span>
+                {/* Named by what it shows (label, then count), plus where it leads. */}
+                <span className={styles.barLabel}>{item.label}</span>{" "}
                 <span className={styles.barTrack} aria-hidden>
                   {item.value > 0 && <span className={styles.barFill} style={{ width: `${(100 * item.value) / max}%` }} />}
                 </span>
                 <span className={styles.barValue}>{formatCount(item.value)}</span>
+                <span className={stat.visuallyHidden}>, open these records</span>
               </button>
             </li>
           ))}

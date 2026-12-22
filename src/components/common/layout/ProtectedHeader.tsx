@@ -9,6 +9,7 @@ import { profilePath } from "../../../routes/common/main.route";
 import { themeTokenVars } from "../../../utils/theme.vars.utils";
 import WovenLine from "../brand/WovenLine";
 import * as styles from "../../../styles/layout/protected.layout.css";
+import { visuallyHidden } from "../../../styles/dashboard/dashboard.css";
 
 type IProps = {
   /** Phone width: the rail is a drawer, and the bar keeps only the essentials. */
@@ -54,26 +55,28 @@ const ProtectedHeader = ({ compact = false, onOpenMenu }: IProps) => {
           type="button"
           className={styles.brand}
           onClick={h.goHome}
-          aria-label="SPCT Alumni Homecoming 2027 staff — go to the dashboard"
         >
           <img className={styles.brandSeal} src={appSeal} alt="" />
           <span className={styles.brandText}>
             <span className={styles.brandName}>SPCT Alumni</span>
             {!compact && <span className={styles.brandSub}>Homecoming 2027 · Staff</span>}
           </span>
+          {/* The visible words are the name (voice control users say what they see); this adds where it goes. */}
+          <span className={visuallyHidden}>, go to the dashboard</span>
         </button>
 
         <div className={styles.spacer} />
 
         <Dropdown trigger={["click"]} placement="bottomRight" menu={{ items: userMenu }}>
-          <button type="button" className={styles.user} aria-label={`Account: ${h.fullName || "signed in"}`}>
-            <Avatar className={styles.userAvatar} size={32}>
+          <button type="button" className={styles.user}>
+            <Avatar className={styles.userAvatar} size={32} aria-hidden>
               {h.initials || <LuUser />}
             </Avatar>
             <span className={styles.userText}>
               <strong>{h.fullName || "Signed in"}</strong>
               {h.position && <span className={styles.userRole}>{h.position}</span>}
             </span>
+            <span className={visuallyHidden}>, account menu</span>
           </button>
         </Dropdown>
       </div>

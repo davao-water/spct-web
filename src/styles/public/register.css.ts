@@ -99,6 +99,7 @@ export const sideTitle = style({
 
 export const steps = style({ listStyle: "none", margin: 0, padding: 0 });
 
+// Upcoming steps and "optional": #958677 was about 3:1 on the cream panel; this warm grey is 4.9:1 or better.
 export const stepItem = style({
   display: "flex",
   alignItems: "center",
@@ -106,7 +107,7 @@ export const stepItem = style({
   padding: "8px 0",
   fontSize: 14,
   fontWeight: 700,
-  color: "#958677",
+  color: "#736456",
 });
 
 export const stepCircle = style({
@@ -122,7 +123,7 @@ export const stepCircle = style({
   fontSize: 13,
   background: "#FFFFFF",
   boxShadow: `inset 0 0 0 2px ${C.line}`,
-  color: "#958677",
+  color: "#736456",
 });
 
 export const stepDone = style({ color: "#2A2421" });
@@ -177,7 +178,7 @@ globalStyle(`${card} .ant-input-lg, ${card} .ant-input-affix-wrapper-lg, ${card}
   borderRadius: "12px !important",
 });
 
-export const optional = style({ fontWeight: 600, color: "#958677", marginLeft: 4 });
+export const optional = style({ fontWeight: 600, color: "#736456", marginLeft: 4 });
 
 export const hint = style({ fontSize: 13, color: C.muted });
 

@@ -225,7 +225,8 @@ export const attendeeDetails: Handler = async (scope, ctx, req) => {
     [a.id],
   );
   if (batchLimited(staff) && !can(staff, "check")) {
-    return { status: 200, body: result({ name: displayName(a), batch: a.batch_year }, { id: a.id }) };
+    // Status and version too: a coordinator with `edit` corrects, cancels and restores in their own years, which needs If-Match.
+    return { status: 200, body: result({ name: displayName(a), batch: a.batch_year, status: a.status }, { id: a.id, version: a.version }) };
   }
   return {
     status: 200,

@@ -51,7 +51,8 @@ const TONE = { gold: C.gold, silver: SILVER, bronze: C.orange, maroon: C.maroon 
 
 export const ribbonTone = styleVariants({
   gold: { background: TONE.gold, color: "#3A1E24" },
-  silver: { background: TONE.silver, color: "#FFFFFF" },
+  // White on this silver is about 3:1; dark ink reads and still looks silver.
+  silver: { background: TONE.silver, color: "#1E2330" },
   bronze: { background: TONE.bronze, color: "#FFFFFF" },
   maroon: { background: TONE.maroon, color: "#FFFFFF" },
 });

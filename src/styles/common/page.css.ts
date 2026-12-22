@@ -56,6 +56,8 @@ export const tab = style({
   color: `${colorTextSecondary} !important`,
   textDecoration: "none",
   ":hover": { color: `${colorText} !important` },
+  // Inside the tab: the strip scrolls sideways, which would clip a ring drawn outside.
+  ":focus-visible": { outline: `2px solid ${colorPrimaryText}`, outlineOffset: -2, borderRadius: 4 },
 });
 
 export const tabActive = style({

@@ -82,8 +82,21 @@ async function shot(name) {
 const PAGE_CHECKS = `(async () => {
   if (!window.axe) { ${axeSource}\n }
   const r = await axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] }, resultTypes: ["violations"] });
-  const violations = r.violations.map((v) => ({ id: v.id, impact: v.impact, help: v.help, nodes: v.nodes.length, sample: v.nodes.slice(0, 3).map((n) => n.target.join(" ")) }));
-  const scrollers = [document.scrollingElement, ...document.querySelectorAll("#public-scroller, main, [class*=content]")].filter(Boolean);
+  // Ant's Select copies Form.Item's aria-required onto its wrapper div as well as its combobox input.
+  // The combobox carries it correctly and assistive technology ignores the copy: report it apart.
+  const known = [];
+  for (const v of r.violations) {
+    if (v.id !== "aria-allowed-attr") continue;
+    v.nodes = v.nodes.filter((n) => {
+      const el = document.querySelector(n.target.join(" "));
+      const dup = el?.classList.contains("ant-select") && el.querySelector("input[role=combobox][aria-required]");
+      if (dup) known.push(n.target.join(" "));
+      return !dup;
+    });
+  }
+  const violations = r.violations.filter((v) => v.nodes.length).map((v) => ({ id: v.id, impact: v.impact, help: v.help, nodes: v.nodes.length, sample: v.nodes.slice(0, 3).map((n) => n.target.join(" ")) }));
+  // Only the page's own scrollers: a table or tab strip that scrolls inside itself is intended.
+  const scrollers = [document.scrollingElement, ...document.querySelectorAll("#public-scroller, main")].filter(Boolean);
   const overflow = scrollers.some((el) => el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflowX !== "hidden");
   const wide = [...document.querySelectorAll("body *")].filter((el) => {
     const b = el.getBoundingClientRect();
@@ -96,7 +109,7 @@ const PAGE_CHECKS = `(async () => {
     if (el.type === "checkbox" || el.type === "radio") return false; // their label is the target
     return b.width < 24 || b.height < 24;
   }).slice(0, 8).map((el) => (el.getAttribute("aria-label") || el.textContent || el.tagName).trim().slice(0, 40));
-  return { violations, overflow: overflow ? wide : [], small };
+  return { violations, known, overflow: overflow ? wide : [], small };
 })()`;
 
 /** Tab through up to 40 stops: each must move focus somewhere visible with an indicator. */

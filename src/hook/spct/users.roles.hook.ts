@@ -33,7 +33,7 @@ export const useUsersRolesHook = () => {
     rows: codes.map((code) => ({
       code,
       label: label(code),
-      allowed: templates.map((r) => r.permissions.includes(code)),
+      allowed: templates.map((r) => (r.permissions as string[]).includes(code)),
     })),
   };
 };

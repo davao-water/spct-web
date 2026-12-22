@@ -106,7 +106,8 @@ const Merchandise = () => {
                               className={pub.goldButton}
                               icon={<LuPlus aria-hidden />}
                               onClick={() => h.addFromCard(p)}
-                              aria-label={`Add ${p.name} to bag`}
+                              // Starts with the visible words, so a voice command "Add to bag" still finds it.
+                              aria-label={`Add to bag: ${p.name}`}
                             >
                               Add to bag
                             </Button>

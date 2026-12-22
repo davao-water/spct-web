@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Button, Drawer } from "antd";
 import { Link, NavLink } from "react-router";
 import { LuMenu, LuX } from "react-icons/lu";
+import { srOnly } from "../../../styles/public/home.css";
 import appSeal from "../../../assets/logo/spct-seal.png";
 import {
   announcementsPath,
@@ -40,12 +41,13 @@ const PublicHeader = () => {
   return (
     <div className={styles.headerWrap}>
       <header className={styles.header}>
-        <Link to={homePath} className={styles.brand} aria-label="SPCT Alumni home">
-          <img className={styles.seal} src={appSeal} alt="St. Peter's College of Toril seal" />
+        <Link to={homePath} className={styles.brand}>
+          <img className={styles.seal} src={appSeal} alt="" />
           <span>
             <div className={styles.brandName}>SPCT ALUMNI</div>
             <div className={styles.brandSub}>St. Peter&apos;s College of Toril, Inc.</div>
           </span>
+          <span className={srOnly}>, home</span>
         </Link>
 
         <nav className={styles.nav} aria-label="Main">

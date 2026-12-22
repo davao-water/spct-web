@@ -342,7 +342,18 @@ export const ribbon = styleVariants({
       color: "#FFFFFF",
       filter: "drop-shadow(0 3px 0 rgba(58,30,36,.18))",
       "@media": {
-        [PHONE]: { vars: { "--notch": "16px" }, height: 38, padding: "0 32px", fontSize: 20 },
+        // A long title wraps rather than running off a 320px screen; the notches still fit a taller ribbon.
+        [PHONE]: {
+          vars: { "--notch": "16px" },
+          height: "auto",
+          minHeight: 38,
+          maxWidth: "100%",
+          boxSizing: "border-box",
+          padding: "8px 32px",
+          fontSize: 20,
+          lineHeight: 1.15,
+          whiteSpace: "normal",
+        },
       },
     },
   ],

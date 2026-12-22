@@ -131,7 +131,7 @@ it(`rehearses ${PEOPLE} people and ${DESKS} gate desks on a real Postgres`, asyn
   mkdirSync(join(process.cwd(), ".tmp"), { recursive: true });
   writeFileSync(join(process.cwd(), ".tmp", "load-rehearsal.json"), JSON.stringify(report, null, 2));
   console.log(JSON.stringify(report.fixture), JSON.stringify(report.throughput));
-  console.table(report.operations.map(({ statuses: _s, ...o }) => o));
+  console.table(report.operations.map((o) => ({ ...o, statuses: JSON.stringify(o.statuses) })));
 
   for (const op of report.operations) expect(op.errors, `${op.op}: ${JSON.stringify(op.statuses)}`).toBe(0);
 }, 900_000);

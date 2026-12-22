@@ -260,6 +260,13 @@ export const content = style({
   },
 });
 
+/* Sortable column headers take focus (Enter sorts) but Ant draws nothing for it: ring the cell,
+   inside it so the header's own edges don't clip it. */
+globalStyle(".ant-table-thead > tr > th.ant-table-column-has-sorters:focus-visible", {
+  outline: `2px solid ${colorPrimaryText}`,
+  outlineOffset: -2,
+});
+
 // ─── Navigation rail ─────────────────────────────────────────────────────────
 
 export const siderWrapper = style({
@@ -306,6 +313,14 @@ globalStyle(`${menu} .ant-menu-title-content a`, {
   display: "flex",
   alignItems: "center",
   gap: 8,
+});
+
+/* Tab lands on the anchor, which Ant gives no focus style: ring the whole item, outside it so the
+   ring also shows on the maroon selected item. */
+globalStyle(`${menu} .ant-menu-title-content a:focus-visible`, { outline: "none" });
+globalStyle(`${menu} .ant-menu-item:has(a:focus-visible)`, {
+  outline: `2px solid ${colorPrimaryText}`,
+  outlineOffset: 2,
 });
 
 globalStyle(`${menu} .ant-menu-item-selected`, {

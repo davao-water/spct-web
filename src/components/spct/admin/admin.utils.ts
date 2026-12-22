@@ -85,7 +85,7 @@ export const SECURITY_POLICY: Array<{ title: string; items: string[] }> = [
     items: [
       "Staff sign in with the emailed link, then the authenticator app's six-digit code. Both steps are required for every staff account.",
       "Passwords and PINs aren't used. Supabase Auth owns the sign-in; this portal only checks the result.",
-      "Five wrong codes lock that code; a new one has to be requested.",
+      "The sign-in page never creates an account: only an address already invited in Supabase Auth gets a link.",
       "A new team member is invited here and in Supabase Auth with the same email; their first sign-in links the two.",
     ],
   },

@@ -2,7 +2,7 @@ import { Checkbox, InputNumber } from "antd";
 import { SettingField } from "../../../components/spct/settings/SettingField";
 import SettingsShell from "../../../components/spct/settings/SettingsShell";
 import WindowPicker from "../../../components/spct/settings/WindowPicker";
-import { PAYMENT_OPTIONS } from "../../../components/spct/settings/settings.utils";
+import { FIELD_LABEL, PAYMENT_OPTIONS } from "../../../components/spct/settings/settings.utils";
 import { useSettingsFormHook } from "../../../hook/spct/settings.form.hook";
 import type { PaymentMethod } from "../../../models/data/spct/spct.merch.request";
 import * as styles from "../../../styles/spct/settings.css";
@@ -23,14 +23,14 @@ const SettingsMerch = () => {
         </SettingField>
         <SettingField h={h} field="payment_methods" extra="At least one. GCash and bank transfers need a reference when recorded.">
           {(a) => (
-            <Checkbox.Group
-              id={a.id}
-              aria-invalid={a["aria-invalid"]}
-              aria-describedby={a["aria-describedby"]}
-              options={PAYMENT_OPTIONS}
-              value={v?.payment_methods}
-              onChange={(list) => h.set("payment_methods", list as PaymentMethod[])}
-            />
+            // A checkbox group has no single control for the label to point at: the group carries the name instead.
+            <div role="group" id={a.id} aria-label={FIELD_LABEL.payment_methods} aria-describedby={a["aria-describedby"]}>
+              <Checkbox.Group
+                options={PAYMENT_OPTIONS}
+                value={v?.payment_methods}
+                onChange={(list) => h.set("payment_methods", list as PaymentMethod[])}
+              />
+            </div>
           )}
         </SettingField>
         <SettingField h={h} field="low_stock" extra="An item shows as low when this many or fewer units are free. 0 to 1000.">

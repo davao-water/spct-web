@@ -248,10 +248,19 @@ describe("staff corrections", () => {
     const desk = await env.staff("event_administrator");
     const before = await desk.get(`/attendees/${sam}`);
     const version = body(before).version;
+    // A batch coordinator sees only the name and batch, but with the status and version a correction needs.
+    const coordinator = await env.staff("batch_coordinator", { batch: data(before).batch });
+    const summary = await coordinator.get(`/attendees/${sam}`);
+    expect(summary.status).toBe(200);
+    expect(body(summary)).toMatchObject({ id: sam, version, data: { name: data(before).displayName, batch: data(before).batch, status: "active" } });
+    expect(data(summary).contact).toBeUndefined();
 
     expect((await (await env.staff("attendance_committee")).patch(`/attendees/${sam}`, { first: "Samuel", last: "Example" }, { ifMatch: version })).status).toBe(403);
     expect((await desk.patch(`/attendees/${sam}`, { first: "Samuel", last: "Example" })).status).toBe(428);
-    expect((await desk.patch(`/attendees/${sam}`, { first: "S4m", last: "Example" }, { ifMatch: version })).status).toBe(422);
+    const invalid = await desk.patch(`/attendees/${sam}`, { first: "S4m", last: "Example" }, { ifMatch: version });
+    expect(invalid.status).toBe(422);
+    // Field names are the body's own keys, so the form can put the message on the field.
+    expect(Object.keys(body(invalid).fields)).toEqual(["first"]);
     const fixed = await desk.patch(`/attendees/${sam}`, { first: "Samuel", last: "Example", city: "Davao City" }, { ifMatch: version });
     expect(fixed.status, JSON.stringify(fixed.body)).toBe(200);
     expect(data(fixed)).toEqual({ changed: ["first", "city"], reviews: 0 });

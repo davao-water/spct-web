@@ -24,6 +24,11 @@ Website content with revisions, scheduling, expiry, archive and previews; messag
 
 Checks on 2026-12-21: `npx eslint .` clean; `npx vitest run` 32 files, 241 tests pass; `npm run build` passes (only the bundle-size warning).
 
+**Milestone E — hardening and ownership review: done locally; the organizer confirmations and every external step remain.**
+User management (invite, roles, lock/disable/reactivate, sessions, the read-only role matrix and security rules), My profile, Event settings with one reviewed save, the Activity log, and name correction / cancel / restore in a person's record. A real-PostgreSQL suite (embedded Postgres 17, separate connections, barrier for races) with races, worker retries, rollback, pagination, event scoping under load, a 2,000-person / 10-desk rehearsal and a full local event day with separate desk roles. Production-safety tests, an accessibility audit script, and the operations guide, deployment checklist, rollback procedure and organizer confirmation list in `docs/`. Nothing deployed, no email sent, no DNS touched: each needs the organizer's explicit approval (`docs/Deployment-checklist.md`).
+
+Checks on 2026-12-22: `npx tsc -b` and `npx eslint .` clean; `npx vitest run` 36 files, 274 tests pass; `npm run test:pg` 10 files, 117 tests pass (the API suite again on real Postgres, 15 races, the load rehearsal and the event rehearsal); `npm run build` passes (only the bundle-size warning).
+
 ## Screens (milestone A)
 
 Public (the approved "Maroon Fiesta" design kept):
@@ -69,6 +74,15 @@ Staff:
 
 Public:
 - **Home, Announcements and article, Program, Sponsors, FAQs** read `GET /public/content` (no longer the v1 mock). Announcement addresses are the title plus the first 8 characters of the id; Program marks "now" and "done" from the clock; the homepage entry supplies the hero lines, tag and button and hides the parts it lists. **Contact** is built from the contact and committee sections. The Homecoming page and the register side panel still read the v1 site data (they need a registration close date and contact email that `/public` doesn't have yet).
+
+## Screens (milestone E)
+
+Staff:
+- **User management** (`users`; only super administrators hold `users` and `settings`): cards (committee users, roles, signed-in sessions, locked) and tabs **Users** (search, state and role filters, server sorting and paging, phone cards; a person's record with their roles here, give a role (a batch coordinator also needs the batch), remove a role, lock / disable / reactivate with a reason; your own account can't be changed), **Roles & permissions** (the role templates as a read-only matrix, cards on a phone), **Sessions** (staff sign-ins, active / idle / expired / ended; end one, and ending your own signs this browser out) and **Security** (the sign-in and session rules as enforced, read-only). **Invite user** adds the team record and a role and says plainly that no email went out: the same address is invited in Supabase Auth, and the first sign-in links the two.
+- **My profile** (user menu): display name (the sign-in email is shown and checked, never changed here), roles and permissions in this event, recent sign-ins and open sessions.
+- **Event settings** (`settings`): tabs **Control panel** (the six switches and the event state, with what is open right now and why), **General** (name, venue, date and start time, "time not announced", host batch name, theme, slogan; graduation years, host batch and zone shown read-only), **Registration** (window, classmate limit, consent version), **Merchandise** (order window, payment methods, low-stock mark) and **Raffle** (check-in required, repeat winners). Edits on every tab are kept together and saved once through **Review changes** (each change old → new), against the version you opened; a second editor's save gives "changed since you opened it" with a reload.
+- **Activity log** (`logs`): every recorded action with who, when (Manila), record and reason; day range and search, server sorting and paging; **Export from Reports** carries the filters to the activity-log report.
+- **Registrations → a person's record**: **Correct name**, **Cancel registration** (refused after check-in, with the reason why) and **Restore registration** (inside the classmate limit, with a new pass), each with a reason where it changes attendance, If-Match on the version opened, field errors on the field, and focus returned to the button that opened the dialog.
 
 ## Stack mapping (kit → this repository)
 
@@ -152,9 +166,64 @@ The kit allows keeping an existing stack "where practical" with the mapping docu
 - Exports: a filtered export says which filters it used, who generated it and when (Manila time), and escapes spreadsheet formulas. Another person's export is not found; access removed before rendering → refused, before download → 403; after 15 minutes the file is gone (410) and the worker deletes it. Reports need `reports`, the administration reports also `logs`.
 - No names, emails, phones or references in `/public`, `/public/batches`, `/public/content` or `/public/products`.
 
+## Completed scenarios, milestone E
+
+`server/tests/milestone-e.test.ts` (10 tests; PGlite, and real Postgres under `npm run test:pg`):
+- Invite → first sign-in links the login and makes the account active → give and remove roles → lock ends that person's sessions at once; reactivating someone who never signed in returns them to invited. Stale or missing versions get 412/428; a reason is required.
+- The event never loses its last person who can manage users or settings (removing the role, locking, disabling); nobody changes their own account; roles that carry `users` or `settings` are given and removed only by someone with `settings`; a person who also works in another event is changed only by someone who manages that event too.
+- Sessions: staff sessions only (organizer sessions never listed), active / idle / expired / ended, ending one signs that browser out.
+- My profile changes the display name only; the email must be the sign-in address.
+- Settings: only what is sent changes, against the event version; every key validated (windows end after they start, limits in range, at least one payment method); draft can't come back; no version bump for a no-op.
+- Corrections: a name fixed against the version (field errors named after the body's keys); a new match opens a duplicate review and keeps the pass; cancel refused after check-in; restore inside the classmate limit with a new pass; cancelling one side of a likely duplicate releases the other with a pass; a batch coordinator's summary carries the status and version a correction needs, and nothing else.
+- Assignments, sessions and settings stay inside their event.
+
+`server/tests/production-safety.test.ts` (11 tests): the configuration fails closed; the Edge entries load the production configuration with the JSON-safe driver types; the Vercel gateway sets secure cookies and has no rehearsal; nothing reachable from a production entry imports the rehearsal, synthetic data, PGlite or dev tools; `/dev` routes answer 404 in production; no impersonation or "view as" routes exist; a cashier can't widen their own access; no secret is in a `VITE_` variable or in `src`; no migration inserts people.
+
+**Real PostgreSQL** (`npm run test:pg`; `server/pg/`): `cluster.ts` starts an embedded Postgres 17 (UTF8, `--locale=C`, in `.tmp/pg-real-<pid>`, removed afterwards), loads a stand-in for Supabase's roles and `auth.users` and every migration into a template, and each test file gets its own database from it. Races open separate connections and meet at a barrier before committing:
+- two gates on one pass; two browsers adding the 10th and 11th classmate; two cashiers and the last shirt; a handover against a payment reversal; two raffle desks and the last prize; a triple tap of one submission; two administrators removing each other; two settings editors on one version; one campaign approved twice; three workers claiming at once, plus a draft campaign left alone;
+- rollback: a failure before COMMIT leaves no group, audit or mail job, and the same Idempotency-Key works again;
+- pagination: every person exactly once on each page under each sort, ties included; two events registering and scanning at once never see each other's rows.
+
+Found and fixed by this suite (PGlite had hidden them):
+- postgres.js serialised already-stringified JSON a second time into `json`/`jsonb`, storing quoted strings (idempotent replays broke). Every production connection now passes `PG_TYPES` from `db.ts`.
+- Two deadlocks: every insert holds KEY SHARE on the event row through its foreign key, so the settings save now takes `FOR NO KEY UPDATE`; and the role lock is taken before reading the caller's staff session.
+- An unanalysed table made the monitor snapshot take over a second (nested loops). Migration `event_day_statistics` makes autovacuum analyse the event-day tables after small changes; `docs/Operations.md` also says to `ANALYZE` after imports.
+
+**Load rehearsal** (`server/pg/load.pg.ts`, synthetic: 1,000 groups = 2,000 people registered by 10 clients, then 10 gate desks scanning every pass in random order plus 3 % repeats while the monitor, dashboard and desk search poll; in-process, no network; written to `.tmp/load-rehearsal.json`). 2026-12-22, no errors:
+
+| Operation | p50 | p95 | p99 |
+|---|---|---|---|
+| Register (contact + 1 classmate) | 51 ms | 82 ms | 156 ms |
+| Gate scan | 26 ms | 37 ms | 50 ms |
+| Desk search | 35 ms | 54 ms | 54 ms |
+| Monitor snapshot (under load) | 44 ms | 54 ms | 54 ms |
+| Dashboard (under load) | 31 ms | 62 ms | 62 ms |
+
+About 22,000 scans and 11,000 registrations a minute on this machine. These are server-side numbers only; the network, the gateway and Supabase's pooler come on top, so capacity targets wait for a cloud run and the organizers' expected attendance and peak scan rate (`docs/Organizer-confirmations.md`).
+
+**Event rehearsal** (`npm run rehearse:event`, `server/pg/event-rehearsal.pg.ts`): one whole local day on real Postgres with separate accounts onboarded through the API for registration, gate, cashier, releasing, raffle, content and audit: publishing content, registrations and a walk-in, a correction, cancel and restore, gate scans and an undo, an order with payment, cash count and release, a draw and claim, a campaign sent by the worker, eight refusals of out-of-role actions, the auditor seeing masked contacts, then the activity trail and the money and stock reconciled.
+
+**Accessibility** (`node scripts/a11y-audit.mjs http://localhost:<port>` against a local rehearsal started from `C:\Git\public\spct-web`; writes `.tmp/a11y/`): every staff page (38) and public page (11) at 320, 390, 820 and 1366 px with axe-core's WCAG 2.0/2.1/2.2 A and AA rules, sideways scrolling, a Tab pass checking a visible focus indicator, and samples under reduced motion, forced colours and `prefers-contrast: more`. First run: 172 of 196 views with axe violations; second run, after the fixes: 5. Fixed:
+- names that didn't contain their visible text: the header buttons, the brand link, the report bars, "Add to bag", "End session";
+- missing focus indicators: rail, page tabs, sortable headers, name links;
+- contrast: empty tables, the switches' "Off", the silver sponsor ribbon, the register stepper;
+- a required radio group with no role, and the countdown's list semantics;
+- the register heading running off a 320 px screen;
+- the staff app now follows the system's "increase contrast" setting.
+
+The last of these fixes (the four remaining names, the header and link focus rings, the ribbon) were checked by type-check, lint and tests but not by a third full audit run.
+
+Left as findings:
+- The dashboard's scroll area at phone width has nothing focusable. Edge and Chrome since version 130 make such areas keyboard-focusable themselves.
+- Ant Design copies `aria-required` onto the Select wrapper as well as its combobox. The audit lists it apart.
+- AntD's loading spinner keeps turning under reduced motion.
+- The script's 24 px target check is stricter than WCAG 2.2: axe's `target-size` rule, with its spacing exception, passes every page. Flagged are inline links in notices, InputNumber steppers and switches.
+
+Still for a person, as the acceptance plan says: a complete check-in and payment flow with a screen reader, browser zoom, and reading order.
+
 ## Not yet verified (commands not run)
 
-- **Concurrency on real Postgres.** PGlite has one connection, so the two-gate race, concurrent classmate additions, the last-shirt race, release-versus-reversal and the two simultaneous draws ran serialised. Reservations lock every SKU in ascending id order; payments, releases, reversals and cancellations lock the order row first. The code locks the attendee/group row and the partial unique indexes back it up, but the kit's two-connection barrier tests still need the cloud project. Draws and redraws take an event-wide transaction lock (`pg_advisory_xact_lock`), then lock the prize row.
+- **Concurrency on Supabase itself.** The two-connection races now run on a real local Postgres 17 (`npm run test:pg`); repeating them through Supabase's pooler and the deployed functions needs the cloud project.
 - **`tests/supabase.sql`, `tests/check.py`, `tests/contract.py`** from the kit: need psql/Python, not installed.
 - **Edge Function deploy and the Vercel function**: written, not deployed (no authorization yet). `spct-api/index.ts` is type-checked only through its shared modules; its `npm:` imports are Deno-only.
 - **The worker function** `supabase/functions/spct-worker/index.ts` (POST `/run` for Supabase Cron with `Authorization: Bearer $SPCT_WORKER_SECRET`; POST `/callbacks/mailjet` with Basic `spct:$SPCT_CALLBACK_SECRET`; both secrets at least 32 characters; `SPCT_WORKER_EVENTS` lists the event slugs): written, not deployed, not scheduled. Locally the dev server runs the same worker every 3 seconds. Mailjet itself is not connected: mail stays `capture`.
@@ -173,7 +242,7 @@ The rehearsal keeps its database in `.tmp/pglite` and its generated keys in `.tm
 ## Cloud development project (pending: needs the project)
 
 1. Create a new, separate Supabase project (not the v1 one). Authentication → turn off public sign-ups, turn on TOTP MFA.
-2. SQL Editor: run every file in `supabase/migrations/` in name order, each once (`20261216000100_spct.sql`, `20261217000100_mail_capture.sql`, `20261217000200_challenge_aliases.sql`, `20261219000100_display_pairings.sql`, `20261220000100_cms_mail_reports.sql`).
+2. SQL Editor: run every file in `supabase/migrations/` in name order, each once (`20261216000100_spct.sql`, `20261217000100_mail_capture.sql`, `20261217000200_challenge_aliases.sql`, `20261219000100_display_pairings.sql`, `20261220000100_cms_mail_reports.sql`, `20261221000100_staff_admin.sql`, `20261221000200_event_day_statistics.sql`).
 3. `node scripts/spct-keys.ts` → keep the output in `.env.development.local` (git-ignored). Put the password into `supabase/setup/runtime_login.sql` and run it once.
 4. `.env.development.local`: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (publishable), `SUPABASE_URL`, `SPCT_POOL_URL=postgresql://spct_api.<ref>:<password>@<pooler-host>:6543/postgres`, the three keys, `SPCT_MAIL_MODE=capture`, `SPCT_DEV_TOOLS=true`, and `SPCT_OWNER_URL` for the owner script only.
 5. `node --env-file=.env.development.local scripts/spct-admin.ts invite you@example.org "Your Name"`, then invite the same email under Authentication → Users. `… spct-admin.ts rehearsal on` opens the event for a rehearsal.
@@ -200,7 +269,10 @@ The rehearsal keeps its database in `.tmp/pglite` and its generated keys in `.tm
 - Milestone D, content: bodies use the Markdown subset the public pages already read (paragraphs, `##` headings, lists, notes, bold, https/site/mailto links), stored in one canonical form; v29's text alignment is left out. No image uploads yet (signed uploads need the cloud project's Storage): sponsors, committee and gallery carry no images, and a gallery entry is a video link. No automatic drafts. No cache to invalidate (public reads go to the database through the API), so there is no cache-invalidation job. Expiry and schedules are decided from the clock on every read; the worker only brings the stored states into line.
 - Milestone D, mail: the address used is the person's own, else their group contact's; a pass is never attached when the address is shared. Each delivery's personalized copy is sealed when the campaign is approved, and the worker checks the person again just before sending (contact changed, pass reissued, no longer eligible). Our migration `cms_mail_reports` adds the receipt store for provider callbacks (`provider_events`), suppressions and exports, and the outbox jobs `mail.delivery` and `export.render`.
 - Milestone D, reports: CSV only (XLSX and PDF deferred; printing is the browser's print of the screen). The payment register lists payments that still stand; daily totals and cashiers count gross by payment day and reversals by reversal day, so net matches the ledger. Report responses are the contract's Page plus a `report` object (columns, totals, filters, tags) and the area's cards and charts. API additions beyond openapi.yaml, each marked in `router.ts`: `GET /public/content`, `GET /content/{id}`, `GET /content/{id}/preview`, `GET /campaigns/{id}`, `GET /exports/{id}/file`. Attendees now take the request's clock for their registration time (with the transaction's elapsed time added, so people added together keep their order), like every other record.
+- Milestone E, people: role templates are read-only (changed by reviewed migration); there is no "view as role" preview and no impersonation of any kind. Inviting adds the team record only: Supabase Auth sends the sign-in email, so the dialog lists that step instead of claiming an invitation went out. A staff account's state (invited, active, locked, disabled) is global; locking someone who works in another event needs `users` there too. API additions beyond openapi.yaml, each marked in `router.ts`: `GET /profile/details`, `PATCH /profile`, `GET /roles`, `GET|POST /staff`, `PATCH /staff/{id}`, `POST /assignments`, `DELETE /assignments/{id}`, `GET /sessions`, `DELETE /sessions/{id}`, `GET|PATCH /settings`, `PATCH /attendees/{id}`, `POST /attendees/{id}/cancel`, `POST /attendees/{id}/restore`. Our migration `staff_admin` adds the staff version, encrypted email and inviter, and `staff_reach` (how many other events a person works in, and how many of those the caller manages).
+- Milestone E, settings: graduation years, host batch and time zone are read-only (records already depend on them). Moving an event back to draft is refused; live → closed → live or archived.
+- Milestone E, corrections: a name correction replaces the whole name (an empty optional part is cleared) and opens a duplicate review if the new name matches someone; the pass is kept, since the QR carries no name.
 
 ## Next
 
-On the cloud project, run the two-connection race tests for milestones A–D, deploy and schedule the worker, and connect Mailjet in sandbox mode once authorized.
+Milestone E's remaining items are the organizer's, listed in `docs/Organizer-confirmations.md` (attendance and peak scan rate, restore test, staff onboarding, consent wording, retention, program timing, sponsor permissions, photography, stock counts, sender setup, operator training), plus a screen-reader pass of check-in and payment. With explicit approval: the cloud project, deploying the Edge Functions and Vercel, scheduling the worker and Mailjet in sandbox mode, following `docs/Deployment-checklist.md`. No milestone authorizes live deployment, external email or DNS changes.
