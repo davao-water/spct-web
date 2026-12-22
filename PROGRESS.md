@@ -1,6 +1,6 @@
 # SPCT portal v2 — progress
 
-Branch `v2`. Implements the SPCT Claude Development Kit v2 (revision 2). `main` stays v1 (paid registration).
+Branches `main` and `v2` (v2 merged into `main` on 2026-12-22). Implements the SPCT Claude Development Kit v2 (revision 2). The last v1 (paid registration) commit is `e178588`.
 
 ## Status
 
