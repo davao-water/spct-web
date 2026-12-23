@@ -242,11 +242,10 @@ The rehearsal keeps its database in `.tmp/pglite` and its generated keys in `.tm
 ## Cloud development project (pending: needs the project)
 
 1. Create a new, separate Supabase project (not the v1 one). Authentication → turn off public sign-ups, turn on TOTP MFA.
-2. SQL Editor: run every file in `supabase/migrations/` in name order, each once (`20261216000100_spct.sql`, `20261217000100_mail_capture.sql`, `20261217000200_challenge_aliases.sql`, `20261219000100_display_pairings.sql`, `20261220000100_cms_mail_reports.sql`, `20261221000100_staff_admin.sql`, `20261221000200_event_day_statistics.sql`).
-3. `node scripts/spct-keys.ts` → keep the output in `.env.development.local` (git-ignored). Put the password into `supabase/setup/runtime_login.sql` and run it once.
-4. `.env.development.local`: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (publishable), `SUPABASE_URL`, `SPCT_POOL_URL=postgresql://spct_api.<ref>:<password>@<pooler-host>:6543/postgres`, the three keys, `SPCT_MAIL_MODE=capture`, `SPCT_DEV_TOOLS=true`, and `SPCT_OWNER_URL` for the owner script only.
-5. `node --env-file=.env.development.local scripts/spct-admin.ts invite you@example.org "Your Name"`, then invite the same email under Authentication → Users. `… spct-admin.ts rehearsal on` opens the event for a rehearsal.
-6. `npm run dev` now uses the cloud database (Edge code in-process). Deploying the Edge Function (`npx supabase functions deploy spct-api --no-verify-jwt`, secrets via `npx supabase secrets set`) and Vercel needs separate approval.
+2. `.env.development.local` (git-ignored) holds this project's settings: the server keys from `node scripts/spct-keys.ts` (already generated on the development machine), `VITE_SUPABASE_URL` and `SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (publishable), `SPCT_OWNER_URL` (session pooler, port 5432, user `postgres.<ref>`; setup scripts only), `SPCT_POOL_URL=postgresql://spct_api.<ref>:<SPCT_API_DB_PASSWORD>@<pooler-host>:6543/postgres`, `SPCT_MAIL_MODE=capture`, `SPCT_DEV_TOOLS=true`.
+3. `node --env-file=.env.development.local scripts/spct-setup.ts check` (read-only), then `… apply`: every file in `supabase/migrations/` in name order, each once, recorded in `supabase_migrations.schema_migrations` like the Supabase CLI; then the `spct_api` login (NOINHERIT, member of `spct_runtime` only) with `SPCT_API_DB_PASSWORD`. It refuses a database without `auth.users`, or one where the schema exists but no migration is recorded. (`supabase/setup/runtime_login.sql` is the manual alternative.)
+4. `node --env-file=.env.development.local scripts/spct-admin.ts invite you@example.org "Your Name"`, then invite the same email under Authentication → Users. `… spct-admin.ts rehearsal on` opens the event for a rehearsal.
+5. `npm run dev` now uses the cloud database (Edge code in-process). Deploying the Edge Function (`npx supabase functions deploy spct-api --no-verify-jwt`, secrets via `npx supabase secrets set`) and Vercel needs separate approval.
 
 ## Design deviations
 
